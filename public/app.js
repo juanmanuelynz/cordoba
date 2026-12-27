@@ -70,6 +70,8 @@ const routeUrl=l=>{const a=l.a||{},b=l.b||{},w=stopsOf(l.id).filter(s=>s.on).sli
  u+='&destination='+enc(pt(b));if(b.pid)u+='&destination_place_id='+enc(b.pid);
  if(w.length){u+='&waypoints='+enc(w.map(pt).join('|'));if(w.every(s=>s.pid))u+='&waypoint_place_ids='+enc(w.map(s=>s.pid).join('|'))}
  return u};
+/* desde el alojamiento hasta un lugar: Maps muestra los kilómetros y el tiempo por la ruta */
+const desde=(x,p)=>{let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+enc(pt(x));if(x.pid)u+='&origin_place_id='+enc(x.pid);u+='&destination='+enc(pt(p));if(p.pid)u+='&destination_place_id='+enc(p.pid);return u};
 const stopsOf=at=>sorted('stops').filter(s=>s.at===at);
 const link=(href,t,cls)=>h('a',{href,target:'_blank',rel:'noopener',cls},t);
 
@@ -157,7 +159,7 @@ const ver=(at,k)=>{where=at;what=k;pos.cerca=0;go('cerca');$('scroll').scrollTop
 const lugar=p=>h('li',{cls:'place'},h('div',{cls:'hd'},h('h3',{},str(p.name)),pen('places',p,str(p.name))),
  (p.dist||p.hs)&&h('small',{},cap([p.dist,p.hs].filter(Boolean).join('. '))),
  p.ok&&h('p',{cls:'ok'},str(p.ok)),p.chk&&h('p',{cls:'chk'},str(p.chk)),p.note&&h('p',{},str(p.note)),calls(p),
- (p.pid||p.q||p.lat)&&h('div',{cls:'acts'},link(placeUrl(p),'Ver en Maps')),p.src&&h('small',{cls:'src'},'Fuente: '+str(p.src)));
+ (p.pid||p.q||p.lat)&&h('div',{cls:'acts'},link(placeUrl(p),'Ver en Maps'),find('stays',p.at)&&link(desde(find('stays',p.at),p),'Distancia por ruta')),p.src&&h('small',{cls:'src'},'Fuente: '+str(p.src)));
 const surt=l=>l.length?h('div',{cls:'nafta'},h('h3',{},l.every(p=>/ypf/i.test(p.name))?'Nafta, todas YPF':'Nafta'),h('ul',{},l.map(p=>{const m=link(placeUrl(p),'Maps','map');m.setAttribute('aria-label',`Ver ${str(p.name)} en Maps`);return h('li',{},h('div',{},h('span',{},str(p.name)),p.ok&&h('b',{cls:'tag sun'},str(p.ok)),(p.note||p.hs)&&h('small',{},[p.note,p.hs].filter(Boolean).join(' '))),m)}))):null;
 /* gastos: van contra los grupos del presupuesto que ya existen */
 const rubros=()=>[...sorted('money').filter(x=>x.g!=='dormir').map(x=>[x.id,str(x.name)]),['','Otra cosa']];
@@ -175,7 +177,7 @@ cerca(){
  for(const k of KINDS[what]){const g=cerca(x.id,k);if(!g.length)continue;out.push(h('div',{cls:'cat'},h('h2',{},HOW[k]||k)),h('ul',{cls:'places'},g.map(lugar)));
   if(k==='Río y pileta')for(const a of sorted('places').filter(p=>p.k==='Aviso'))out.push(h('div',{cls:'aviso'},h('h3',{},str(a.name)),h('ul',{cls:'dots'},str(a.note).split('\n').filter(Boolean).map(t=>h('li',{},t))),a.src&&h('small',{},'Fuente: '+str(a.src))))}
  if(!out.some(e=>e.className==='places'))out.push(wait('places'));
- out.push(h('button',{cls:'btn alt',id:'c-add',style:'margin-top:16px',on:{click:()=>edit('places',null,{at:x.id,k:KINDS[what][0]})}},'Sumar un lugar'),h('p',{cls:'s',style:'margin-top:14px'},`Las distancias son en línea recta desde ${x.pid?'el alojamiento':'el centro del pueblo'}. Por la ruta siempre es un poco más.`));
+ out.push(h('button',{cls:'btn alt',id:'c-add',style:'margin-top:16px',on:{click:()=>edit('places',null,{at:x.id,k:KINDS[what][0]})}},'Sumar un lugar'),h('p',{cls:'s',style:'margin-top:14px'},`Distancia por ruta abre Maps con los kilómetros y el tiempo desde ${x.pid?'el alojamiento':'el centro del pueblo'}. Donde ya hay una distancia escrita es en línea recta, dentro del pueblo.`));
  $('cerca').replaceChildren(...out)},
 papeles(){
  const l=sorted('items').filter(x=>x.cat===PAP),n=l.filter(x=>x.done).length;
@@ -202,7 +204,7 @@ gastos(){
 auto(){
  /* se vuelve a dibujar solo si cambió algo, para no cortar la elección de una imagen */
  const l=sorted('car'),a=aca(),g=a?cerca(a.id,'Guardia o médico'):[],k=JSON.stringify([l,a?.id,g]);if(k===carKey)return;carKey=k;$('carsum').textContent=str(l.find(x=>x.sub)?.sub);
- const salud=g.length?h('div',{cls:'block'},h('h2',{},'Médico cerca de '+str(a.town)),h('ul',{cls:'meds'},g.map(p=>h('li',{},h('h3',{},str(p.name)),(p.dist||p.hs)&&h('small',{},cap([p.dist,p.hs].filter(Boolean).join('. '))),p.ok&&h('p',{cls:'ok'},str(p.ok)),p.chk&&h('p',{cls:'chk'},str(p.chk)),calls(p),h('div',{cls:'acts'},link(placeUrl(p),'Ver en Maps'))))),h('button',{cls:'btn alt',id:'a-cerca',on:{click:()=>ver(a.id,'salud')}},'Ver farmacias y más')):null;
+ const salud=g.length?h('div',{cls:'block'},h('h2',{},'Médico cerca de '+str(a.town)),h('ul',{cls:'meds'},g.map(p=>h('li',{},h('h3',{},str(p.name)),(p.dist||p.hs)&&h('small',{},cap([p.dist,p.hs].filter(Boolean).join('. '))),p.ok&&h('p',{cls:'ok'},str(p.ok)),p.chk&&h('p',{cls:'chk'},str(p.chk)),calls(p),h('div',{cls:'acts'},link(placeUrl(p),'Ver en Maps'),link(desde(a,p),'Distancia por ruta'))))),h('button',{cls:'btn alt',id:'a-cerca',on:{click:()=>ver(a.id,'salud')}},'Ver farmacias y más')):null;
  $('car').replaceChildren(...l.flatMap((x,i)=>[...(x.blocks||[]).map(b=>h('div',{cls:'block'},h('h2',{},str(b.t)),b.p&&h('p',{},str(b.p)),
    (b.acts||[]).length?h('div',{cls:'calls'},b.acts.map((a,i)=>h('a',{cls:'btn'+(a.main?' main':' alt'),href:contact(a),target:a.k==='wa'?'_blank':null,rel:a.k==='wa'?'noopener':null},h('span',{},str(a.t)),a.s&&h('small',{},str(a.s))))):null,
    (b.list||[]).length?h('ul',{cls:'dots'},b.list.map(t=>h('li',{},str(t)))):null)),
