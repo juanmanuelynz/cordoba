@@ -121,12 +121,12 @@ const guardar=async()=>{const u=[document.querySelector('.hero img')?.src,...sor
   for(const r of await c.keys())if(!u.includes(r.url))await c.delete(r);
   for(const x of u)if(!await c.match(x)){const r=await fetch(x,{mode:'cors',credentials:'omit'});if(r.ok)await c.put(x,r)}}catch{fotos=''}};
 /* papeles del auto: el servidor los da solo con la sesión y quedan guardados en este teléfono */
-const papel=f=>`/papel/${f.id}/${f.v}`,urls=new Map();let papeles='';
+const papel=f=>`/papel/${f.id}/${f.v}`,urls=new Map();let papeles='',carKey='';
 const bajar=async f=>{const c=await caches.open('viaje-papeles'),hit=await c.match(papel(f));if(hit)return hit;
  const r=await api('/api/file?id='+enc(f.id));if(!r.ok)throw 0;await c.put(papel(f),r.clone());return r};
 const verUrl=async f=>{const k=papel(f);if(!urls.has(k))urls.set(k,URL.createObjectURL(await(await bajar(f)).blob()));return urls.get(k)};
 const guardarPapeles=async()=>{const l=S.car.flatMap(x=>x.files||[]).filter(f=>f.v),k=l.map(papel).join();if(!k||k===papeles||noNet||!window.caches)return;papeles=k;
- try{for(const f of l)await bajar(f);const c=await caches.open('viaje-papeles');for(const r of await c.keys())if(!l.some(f=>new URL(r.url).pathname===papel(f)))await c.delete(r)}catch{papeles=''}};
+ try{for(const f of l)await bajar(f);const c=await caches.open('viaje-papeles');for(const r of await c.keys())if(!l.some(f=>new URL(r.url).pathname===papel(f)))await c.delete(r);carKey='';soon()}catch{papeles=''}};
 const subir=async(x,f,file)=>{try{let b=file;
   if(b.size>15e5||!/^image\/(jpeg|png|webp)$/.test(b.type)){const m=await createImageBitmap(b),z=Math.min(1,2600/Math.max(m.width,m.height)),c=h('canvas',{width:Math.round(m.width*z),height:Math.round(m.height*z)});c.getContext('2d').drawImage(m,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
@@ -139,7 +139,8 @@ const dig=s=>str(s).replace(/[^\d+]/g,'');
 const contact=a=>a.k==='tel'?'tel:'+dig(a.n):a.k==='sms'?`sms:${dig(a.n)}?&body=${enc(str(a.txt))}`:`https://wa.me/${dig(a.n).replace('+','')}`;
 const R={
 auto(){
- const l=sorted('car'),x0=l[0]||{};$('carsum').textContent=str(x0.sub);
+ /* se vuelve a dibujar solo si cambió algo, para no cortar la elección de una imagen */
+ const l=sorted('car'),x0=l[0]||{},k=JSON.stringify(l);if(k===carKey)return;carKey=k;$('carsum').textContent=str(x0.sub);
  $('car').replaceChildren(...l.flatMap(x=>[...(x.blocks||[]).map(b=>h('div',{cls:'block'},h('h2',{},str(b.t)),b.p&&h('p',{},str(b.p)),
    (b.acts||[]).length?h('div',{cls:'calls'},b.acts.map((a,i)=>h('a',{cls:'btn'+(a.main?' main':' alt'),href:contact(a),target:a.k==='wa'?'_blank':null,rel:a.k==='wa'?'noopener':null},h('span',{},str(a.t)),a.s&&h('small',{},str(a.s))))):null,
    (b.list||[]).length?h('ul',{cls:'dots'},b.list.map(t=>h('li',{},str(t)))):null)),
