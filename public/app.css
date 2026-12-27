@@ -140,6 +140,40 @@ textarea{min-height:96px;resize:vertical}
 #money .block{background:var(--card);border-radius:20px;padding:18px 18px 6px;margin-top:18px}
 .block>p{color:var(--mut)}
 .msgbox{background:var(--soft);border-radius:4px 16px 16px;padding:12px 14px;margin:4px 0 16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+/* auto y emergencias */
+#sos{position:fixed;z-index:4;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,calc((100% - 644px)/2));display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px 8px 12px;border-radius:99px;background:#fff;color:#12303f;font-weight:700;font-size:15px;box-shadow:0 3px 12px rgb(9 38 54/.28)}
+#sos[hidden]{display:none}
+#sos svg{width:24px;height:24px;color:#b3401f}
+#sos.mini{padding:0;width:46px;justify-content:center}
+#sos.mini span{display:none}
+section:not(#t-auto) .top h1{padding-right:58px}
+#back{min-height:44px;margin:-14px 0 4px;font-weight:650;color:#d3e6ee;text-decoration:underline;text-underline-offset:4px}
+#car{display:grid;gap:14px;padding-top:18px}
+#car .block{background:var(--card);border-radius:20px;padding:18px}
+#car .block>p{margin-top:4px;font-size:15px;line-height:1.45}
+.calls{display:grid;gap:10px;margin-top:14px}
+.calls .btn{justify-content:space-between;min-height:52px;text-align:left}
+.calls .btn small{color:inherit;white-space:nowrap;opacity:.85;text-align:right}
+.calls .main{background:var(--sun);color:var(--sunink);font-size:18px;min-height:60px}
+.dots{margin:12px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.4}
+#car dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 18px;margin:12px 0 0;font-size:15px;line-height:1.4}
+#car dt{color:var(--mut)}#car dd{margin:0;font-weight:600}
+.paper{margin-top:18px}
+.paper .hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.paper label{position:relative;min-height:44px;display:inline-flex;align-items:center;color:var(--acc);font-weight:650;font-size:15px;cursor:pointer}
+.paper input:not([type=checkbox]){position:absolute;inset:0;opacity:0;min-height:0;padding:0;cursor:pointer}
+.paper label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.paper button{display:block;width:100%}
+.paper img{display:block;width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;min-height:60px}
+#ver{margin:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;background:#0b1a22;color:#fff}
+#ver[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#ver .vh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 18px 8px}
+#ver .vh button{min-height:46px;font-weight:700}
+#ver .vb{overflow:auto;display:grid;-webkit-overflow-scrolling:touch}
+#ver img{width:100%;margin:auto;display:block;cursor:zoom-in}
+#ver.big img{width:260%;max-width:none;cursor:zoom-out}
+#ver p{padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));font-size:14px;color:#c4d6de;text-align:center}
+#ver :focus-visible{outline-color:#fff}
 /* plata */
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;color:#d3e6ee;font-size:15px}
 .figs b{display:block;font-weight:700;color:#fff;font-size:clamp(22px,6.8vw,30px);line-height:1.2;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(v==null||v===false)continue;if(k==='on')for(const[n,f]of Object.entries(v))e.addEventListener(n,f);else if(k==='cls')e.className=v;else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e};
 const svg=(d,sw=2.2)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS('http://www.w3.org/2000/svg','path');for(const[k,v]of Object.entries({d,fill:'none',stroke:'currentColor','stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'}))p.setAttribute(k,v);s.append(p);return s};
-const PEN='M4 20l1-4L16 5l3 3L8 19z',CHECK='M5 12.5l4.5 4.5L19 7',DOWN='M7 10l5 5 5-5',CAR='M4 16v-3.500l2-5.500h12l2 5.500V16zM4 12.500h16M6.500 16v2M17.500 16v2M7.500 14.300h.1M16.400 14.300h.1';
+const PEN='M4 20l1-4L16 5l3 3L8 19z',CHECK='M5 12.5l4.5 4.5L19 7',SOS='M12 4l9.500 16h-19zM12 10v4.500M12 17.300v.1',DOWN='M7 10l5 5 5-5',CAR='M4 16v-3.500l2-5.500h12l2 5.500V16zM4 12.500h16M6.500 16v2M17.500 16v2M7.500 14.300h.1M16.400 14.300h.1';
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const DAYS=['dom','lun','mar','mié','jue','vie','sáb'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
@@ -16,7 +16,7 @@ const CATS=['Bebé y chicos','Cocina','Agua y sol','Juegos y música','Salud','O
 const STATES=[['','Sin preguntar'],['ask','Pregunté'],['yes','Tienen'],['no','No tienen']];
 
 /* estado: una colección por tipo de cosa */
-const NAMES=['meta','legs','stays','stops','items','asks','money','todos','notes'];
+const NAMES=['meta','legs','stays','stops','items','asks','money','todos','notes','car'];
 const S=Object.fromEntries(NAMES.map(n=>[n,[]])),got=new Set();
 let version='',syncedAt=0,tab='viaje',onlyLeft=store.get('viaje-falta','')==='1',opened=new Set(),draft=null;
 const sorted=n=>[...S[n]].sort((a,b)=>num(a.o)-num(b.o)||(a.id<b.id?-1:1));
@@ -120,7 +120,32 @@ const guardar=async()=>{const u=[document.querySelector('.hero img')?.src,...sor
  try{const c=await caches.open('viaje-fotos');
   for(const r of await c.keys())if(!u.includes(r.url))await c.delete(r);
   for(const x of u)if(!await c.match(x)){const r=await fetch(x,{mode:'cors',credentials:'omit'});if(r.ok)await c.put(x,r)}}catch{fotos=''}};
+/* papeles del auto: el servidor los da solo con la sesión y quedan guardados en este teléfono */
+const papel=f=>`/papel/${f.id}/${f.v}`,urls=new Map();let papeles='';
+const bajar=async f=>{const c=await caches.open('viaje-papeles'),hit=await c.match(papel(f));if(hit)return hit;
+ const r=await api('/api/file?id='+enc(f.id));if(!r.ok)throw 0;await c.put(papel(f),r.clone());return r};
+const verUrl=async f=>{const k=papel(f);if(!urls.has(k))urls.set(k,URL.createObjectURL(await(await bajar(f)).blob()));return urls.get(k)};
+const guardarPapeles=async()=>{const l=S.car.flatMap(x=>x.files||[]).filter(f=>f.v),k=l.map(papel).join();if(!k||k===papeles||noNet||!window.caches)return;papeles=k;
+ try{for(const f of l)await bajar(f);const c=await caches.open('viaje-papeles');for(const r of await c.keys())if(!l.some(f=>new URL(r.url).pathname===papel(f)))await c.delete(r)}catch{papeles=''}};
+const subir=async(x,f,file)=>{try{let b=file;
+  if(b.size>15e5||!/^image\/(jpeg|png|webp)$/.test(b.type)){const m=await createImageBitmap(b),z=Math.min(1,2600/Math.max(m.width,m.height)),c=h('canvas',{width:Math.round(m.width*z),height:Math.round(m.height*z)});c.getContext('2d').drawImage(m,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+  const r=await api('/api/file',{method:'POST',body:JSON.stringify({id:f.id,mime:b.type,b64})});if(!r.ok)throw 0;const{v}=await r.json();
+  const now=find('car',x.id);await patch('car',x.id,{files:now.files.map(y=>y.id===f.id?{...y,v}:y)});say('Imagen guardada.')}catch{say('No se pudo subir. Hace falta internet y una imagen.')}};
+const abrir=async f=>{try{$('ver-i').src=await verUrl(f)}catch{return say('Esta imagen todavía no está en el teléfono. Abrila una vez con internet.')}$('ver-t').textContent=str(f.t);$('ver-i').alt=str(f.t);$('ver').classList.remove('big');$('ver').showModal()};
+$('ver-x').onclick=()=>$('ver').close();
+$('ver-i').onclick=e=>{const b=$('ver-i').parentElement,r=$('ver-i').getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height,big=$('ver').classList.toggle('big');if(big){b.scrollLeft=px*b.scrollWidth-b.clientWidth/2;b.scrollTop=py*b.scrollHeight-b.clientHeight/2}};
+const dig=s=>str(s).replace(/[^\d+]/g,'');
+const contact=a=>a.k==='tel'?'tel:'+dig(a.n):a.k==='sms'?`sms:${dig(a.n)}?&body=${enc(str(a.txt))}`:`https://wa.me/${dig(a.n).replace('+','')}`;
 const R={
+auto(){
+ const l=sorted('car'),x0=l[0]||{};$('carsum').textContent=str(x0.sub);
+ $('car').replaceChildren(...l.flatMap(x=>[...(x.blocks||[]).map(b=>h('div',{cls:'block'},h('h2',{},str(b.t)),b.p&&h('p',{},str(b.p)),
+   (b.acts||[]).length?h('div',{cls:'calls'},b.acts.map((a,i)=>h('a',{cls:'btn'+(a.main?' main':' alt'),href:contact(a),target:a.k==='wa'?'_blank':null,rel:a.k==='wa'?'noopener':null},h('span',{},str(a.t)),a.s&&h('small',{},str(a.s))))):null,
+   (b.list||[]).length?h('ul',{cls:'dots'},b.list.map(t=>h('li',{},str(t)))):null)),
+  h('div',{cls:'block'},h('h2',{},str(x.title)),(x.facts||[]).length?h('dl',{},x.facts.flatMap(([k,v])=>[h('dt',{},str(k)),h('dd',{},str(v))])):null,
+   (x.files||[]).map(f=>{const i=f.v?h('img',{alt:str(f.t)}):null;if(i)verUrl(f).then(u=>i.src=u,()=>{});const inp=h('input',{type:'file',accept:'image/*',id:'pf-'+f.id,'aria-label':'Cambiar imagen: '+str(f.t)});inp.onchange=()=>inp.files[0]&&subir(x,f,inp.files[0]);
+    return h('div',{cls:'paper'},h('div',{cls:'hd'},h('h3',{},str(f.t)),h('label',{},f.v?'Cambiar':'Elegir imagen',inp)),i&&h('button',{id:'pv-'+f.id,'aria-label':'Ampliar '+str(f.t),on:{click:()=>abrir(f)}},i))}))]))},
 viaje(){
  const m=find('meta','trip')||{},t=today(),a=day(m.start),b=day(m.end);
  if(m.title){$('title').textContent=m.title;document.title=m.title}
@@ -215,18 +240,23 @@ const fullText=()=>{const o=[],m=find('meta','trip')||{},p=(...a)=>o.push(...a);
  p(str(m.title).toUpperCase(),range(m.start,m.end),'','RUTAS');
  for(const l of sorted('legs')){p('',`${long(l.date)}: ${str(l.title)}${l.km?` (${num(l.km)} km)`:''}`);if(l.via)p(str(l.via));for(const s of stopsOf(l.id))p(`- ${s.on?'[en la ruta] ':''}${str(s.name)}${s.note?': '+str(s.note):''}`)}
  p('','ALOJAMIENTOS');for(const s of sorted('stays')){p('',`${str(s.town)}, ${range(s.from,s.to)}: ${str(s.name)}`);if(s.info)p(str(s.info));for(const x of stopsOf(s.id))p(`- ${str(x.name)}: ${str(x.note)}`);for(const x of S.asks.filter(x=>x.at===s.id))p(`- ${cap(x.q)}: ${STATES.find(z=>z[0]===str(x.st))?.[1]||''}${x.ans?', '+str(x.ans):''}`)}
+ for(const x of sorted('car')){p('','AUTO Y EMERGENCIAS',str(x.sub));for(const b of x.blocks||[]){p('',str(b.t));if(b.p)p(str(b.p));for(const a of b.acts||[])p(`- ${str(a.t)}${a.s?` (${str(a.s)})`:''}`);for(const t of b.list||[])p('- '+str(t))}for(const[k,v]of x.facts||[])p(`${k}: ${v}`)}
  p('','PARA LLEVAR');for(const x of sorted('items'))p(`${x.done?'[x]':'[ ]'} ${str(x.text)}${x.note?` (${str(x.note)})`:''}`);
  p('','PRESUPUESTO');for(const x of sorted('money'))p(`- ${str(x.name)}: ${cash(num(x.total))}, pagado ${cash(num(x.paid))}`);
  p('','PENDIENTES');for(const x of sorted('todos'))p(`${x.done?'[x]':'[ ]'} ${str(x.text)}`);
  p('','NOTAS');for(const x of sorted('notes'))p('',str(x.title),str(x.text));
  return o.join('\n')};
 
-const paint=()=>{const f=document.activeElement?.id;R[tab]();if(S.stays.length)guardar();if(f&&document.activeElement?.id!==f&&!$('sheet').open)$(f)?.focus({preventScroll:true})};
+const paint=()=>{const f=document.activeElement?.id;R[tab]();$('sos').hidden=tab==='auto'||!S.car.length;if(S.stays.length)guardar();guardarPapeles();if(f&&document.activeElement?.id!==f&&!$('sheet').open)$(f)?.focus({preventScroll:true})};
 let queued=false;const soon=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
 const TABS=[['viaje','Viaje','M5 20L10 4M19 20L14 4M12 5v2M12 11v2M12 17v2'],['llevar','Llevar','M5 8h14v11H5zM9 8V5h6v3M9 12v3M15 12v3'],['preguntar','Preguntar','M4 5h16v11H11l-5 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1M12 13.6v.1'],['plata','Plata','M3 7h18v11H3zM12 10.2a2.3 2.3 0 1 0 0 4.600a2.300 2.300 0 1 0 0-4.600M6 10v.1M18 15v.1'],['notas','Notas','M6 4h12v16H6zM9 8h6M9 12h6M9 16h3']];
 $('nav').append(...TABS.map(([k,l,d])=>h('button',{id:'n-'+k,on:{click:()=>go(k)}},svg(d,1.8),h('span',{},l))));
 const pos={};
-const go=k=>{if(!R[k])k='viaje';pos[tab]=$('scroll').scrollTop;tab=k;store.set('viaje-tab',k);for(const[x]of TABS){$('t-'+x).hidden=x!==k;x===k?$('n-'+x).setAttribute('aria-current','page'):$('n-'+x).removeAttribute('aria-current')}paint();$('scroll').scrollTop=pos[k]||0};
+let prev='viaje';
+const go=k=>{if(!R[k])k='viaje';pos[tab]=$('scroll').scrollTop;if(k==='auto'&&tab!=='auto')prev=tab;tab=k;$('t-auto').hidden=k!=='auto';if(k!=='auto')store.set('viaje-tab',k);else pos.auto=0;for(const[x]of TABS){$('t-'+x).hidden=x!==k;x===k?$('n-'+x).setAttribute('aria-current','page'):$('n-'+x).removeAttribute('aria-current')}paint();$('scroll').scrollTop=pos[k]||0;chico()};
+/* el botón de emergencias queda siempre a mano: con texto arriba de Viaje, solo el ícono en el resto */
+const chico=()=>$('sos').classList.toggle('mini',tab!=='viaje'||$('scroll').scrollTop>90);
+$('scroll').addEventListener('scroll',chico,{passive:true});$('sos').prepend(svg(SOS,2));$('sos').setAttribute('aria-label','Auto y emergencias');$('sos').onclick=()=>go('auto');$('back').onclick=()=>go(prev);
 $('newcat').append(...CATS.map(c=>h('option',{value:c},'En '+c)));$('newcat').value=store.get('viaje-cat',CATS[5]);if(!$('newcat').value)$('newcat').value=CATS[5];
 $('newcat').onchange=()=>store.set('viaje-cat',$('newcat').value);
 $('additem').onsubmit=async e=>{e.preventDefault();const raw=$('newitem').value,l=raw.split(',').map(s=>s.trim()).filter(Boolean);if(!l.length)return;$('newitem').value='';let ok=true;const t=Date.now();for(const[i,x]of l.entries())ok=await save('items',uid(),'set',{o:t+i,text:cap(x),cat:$('newcat').value,done:false})&&ok;if(!ok)$('newitem').value=raw;else say(l.length>1?`Sumé ${l.length} cosas.`:'Sumado.')};
@@ -241,7 +271,7 @@ $('loginform').onsubmit=async ev=>{ev.preventDefault();$('loginerr').textContent
   const k=(await r.json().catch(()=>({}))).error;
   $('loginerr').textContent=k==='pin'?'Ese PIN no es. Probá de nuevo.':k==='muchos'?'Fueron muchos intentos. Esperá una hora.':k==='sin_pin'?'Falta cargar APP_PIN en Vercel y volver a desplegar.':k==='sin_base'?'Falta conectar la base de Neon en Vercel y volver a desplegar.':'El servidor no respondió bien. Probá en un momento.'}
  catch{$('loginerr').textContent='Para entrar por primera vez hace falta internet.'}};
-$('logout').onclick=async()=>{if(box.length)return say('Hay cambios sin mandar. Salí cuando vuelva la señal.');try{const r=await api('/api/login',{method:'DELETE'});if(!r.ok)throw 0}catch{return say('Para salir hace falta internet.')}for(const k of['viaje-copia','viaje-cola'])try{localStorage.removeItem(k)}catch{}location.reload()};
+$('logout').onclick=async()=>{if(box.length)return say('Hay cambios sin mandar. Salí cuando vuelva la señal.');try{const r=await api('/api/login',{method:'DELETE'});if(!r.ok)throw 0}catch{return say('Para salir hace falta internet.')}for(const k of['viaje-copia','viaje-cola'])try{localStorage.removeItem(k)}catch{}try{await caches.delete('viaje-papeles')}catch{}location.reload()};
 
 /* copia en un archivo: sirve para respaldar y para cargar los datos la primera vez */
 $('backup').onclick=()=>{const docs=NAMES.flatMap(n=>S[n].map(({id,...d})=>[n,id,d])),a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify({docs},null,1)],{type:'application/json'})),download:'viaje-datos.json'});document.body.append(a);a.click();a.remove()};

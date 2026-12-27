@@ -13,6 +13,15 @@ assert.deepEqual(r.docs, [['items', 'a', { text: 'Lona', done: true }]]); assert
 assert.equal((await (await get(r.v)).json()).same, true);
 const v = r.v; r = await (await post('/api/sync', { ops: [{ n: 'items', id: 'a', op: 'delete' }] })).json(); assert.notEqual(r.v, v); assert.equal(r.docs.length, 0);
 assert.equal((await post('/api/sync', { ops: [] }, { 'X-Viaje': '' })).status, 400);
+/* imágenes: entran y salen solo con la sesión */
+const img = Buffer.from('ffd8ffe000104a46', 'hex').toString('base64'), saved = ck;
+r = await post('/api/file', { id: 'x', mime: 'image/jpeg', b64: img }); assert.equal(r.status, 200); assert.match((await r.json()).v, /^[0-9a-f]{16}$/);
+r = await fetch(B + '/api/file?id=x', { headers: { cookie: ck } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.match(r.headers.get('cache-control'), /no-store/);
+assert.equal(Buffer.from(await r.arrayBuffer()).toString('base64'), img);
+assert.equal((await post('/api/file', { id: 'x', mime: 'text/html', b64: img })).status, 400); assert.equal((await post('/api/file', { id: 'x', mime: 'image/png', b64: img }, { 'X-Viaje': '' })).status, 400);
+assert.equal((await fetch(B + '/api/file?id=nada', { headers: { cookie: ck } })).status, 404);
+for (const c of ['', 'viaje=9999999999999.abc']) { ck = c; assert.equal((await fetch(B + '/api/file?id=x', { headers: { cookie: c } })).status, 401); assert.equal((await post('/api/file', { id: 'x', mime: 'image/jpeg', b64: img })).status, 401); }
+ck = saved; await db().query("delete from files where id = 'x'");
 const good = ck; ck = good.slice(0, -2) + 'xx'; assert.equal((await get()).status, 401); ck = 'viaje=9999999999999.abc'; assert.equal((await get()).status, 401);
 const tries = await Promise.all(Array.from({ length: 14 }, () => post('/api/login', { pin: 'mal' }).then(x => x.status))); assert.ok(tries.includes(429)); assert.equal((await post('/api/login', { pin: process.env.APP_PIN })).status, 429);
 await db().query('truncate docs, login_tries'); console.log('todo bien'); server.close(); process.exit(0);

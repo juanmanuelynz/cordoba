@@ -1,7 +1,7 @@
 import { db, setup } from '../lib/db.js';
 import { signedIn, fromApp, fail } from '../lib/auth.js';
 
-const COLS = new Set(['meta', 'legs', 'stays', 'stops', 'items', 'asks', 'money', 'todos', 'notes']);
+const COLS = new Set(['meta', 'legs', 'stays', 'stops', 'items', 'asks', 'money', 'todos', 'notes', 'car']);
 const plain = d => d && typeof d === 'object' && !Array.isArray(d);
 
 /* La versión suma los números de cada documento: cambia con cualquier alta, cambio o baja. */
