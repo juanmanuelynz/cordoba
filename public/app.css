@@ -167,7 +167,7 @@ p.chk{color:var(--earth)!important;font-size:15px;line-height:1.4;margin-top:6px
 .leg .stops li.fuel::after{display:none}
 .leg .stops li.fuel>svg{position:absolute;z-index:1;left:-4px;top:8px;width:22px;height:22px;background:var(--card);color:var(--acc)}
 .leg .stops li.fuel.on>svg{color:light-dark(#8a5c00,#e9b03a)}
-.leg .stops summary .tag{margin:2px 0 0;white-space:nowrap;font-size:12.5px;padding-inline:8px}
+.leg .stops summary .tag{margin:2px 0 0;white-space:nowrap;font-size:12px;padding-inline:8px;flex:none}
 .tag.sun{background:var(--sun);color:var(--sunink)}
 .lleg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
 .lleg dt{color:var(--mut)}.lleg dd{margin:0;font-weight:600;overflow-wrap:anywhere}
