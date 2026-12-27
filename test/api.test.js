@@ -13,6 +13,7 @@ assert.deepEqual(r.docs, [['items', 'a', { text: 'Lona', done: true }]]); assert
 assert.equal((await (await get(r.v)).json()).same, true);
 const v = r.v; r = await (await post('/api/sync', { ops: [{ n: 'items', id: 'a', op: 'delete' }] })).json(); assert.notEqual(r.v, v); assert.equal(r.docs.length, 0);
 assert.equal((await post('/api/sync', { ops: [] }, { 'X-Viaje': '' })).status, 400);
+for (const n of ['places', 'spend']) { r = await (await post('/api/sync', { ops: [{ n, id: 'z', op: 'set', data: { a: 1 } }] })).json(); assert.equal(r.bad, 0); assert.deepEqual(r.docs, [[n, 'z', { a: 1 }]]); await post('/api/sync', { ops: [{ n, id: 'z', op: 'delete' }] }); }
 /* imágenes: entran y salen solo con la sesión */
 const img = Buffer.from('ffd8ffe000104a46', 'hex').toString('base64'), saved = ck;
 r = await post('/api/file', { id: 'x', mime: 'image/jpeg', b64: img }); assert.equal(r.status, 200); assert.match((await r.json()).v, /^[0-9a-f]{16}$/);

@@ -21,8 +21,12 @@
  <div id="dest" class="dest" hidden></div>
  <div class="w" id="trip"></div>
 </section>
+<section id="t-cerca" hidden>
+ <div class="top"><div class="w"><h1 id="c-t">Cerca</h1><p id="c-sum"></p></div></div>
+ <div class="w"><div class="chips" id="c-where" role="group" aria-label="Lugar"></div><div class="seg tri" id="c-what" role="group" aria-label="Qué buscar"></div><div id="cerca"></div></div>
+</section>
 <section id="t-llevar" hidden>
- <div class="top"><div class="w"><h1>Para llevar</h1><p id="packsum"></p><div class="bar"><i id="packbar" style="width:0"></i></div></div></div>
+ <div class="top"><div class="w"><h1>Preparar</h1><div class="subs"></div><p id="packsum"></p><p id="packsum"></p><div class="bar"><i id="packbar" style="width:0"></i></div></div></div>
  <div class="w">
   <form class="add" id="additem"><input id="newitem" autocomplete="off" aria-label="Sumar a la lista" placeholder="Sumar (separá con comas)"><button class="btn">Sumar</button><select id="newcat" aria-label="Grupo"></select></form>
   <button class="go" id="goask"></button>
@@ -30,12 +34,25 @@
   <div id="pack"></div>
  </div>
 </section>
+<section id="t-papeles" hidden>
+ <div class="top"><div class="w"><h1>Preparar</h1><div class="subs"></div><p id="papsum"></p><div class="bar"><i id="papbar" style="width:0"></i></div></div></div>
+ <div class="w" id="papeles"></div>
+</section>
 <section id="t-preguntar" hidden>
- <div class="top"><div class="w"><h1>Preguntar</h1><p id="asksum"></p></div></div>
+ <div class="top"><div class="w"><h1>Preparar</h1><div class="subs"></div><p id="asksum"></p></div></div>
  <div class="w" id="asks"></div>
 </section>
+<section id="t-gastos" hidden>
+ <div class="top"><div class="w"><h1>Plata</h1><div class="subs"></div><div class="figs"><div><b id="g-day"></b>gastado hoy</div><div><b id="g-tot"></b>en total</div></div><p id="g-who"></p></div></div>
+ <div class="w">
+  <form class="gasto" id="addspend"><label for="g-amt">Cuánto</label><input id="g-amt" inputmode="numeric" autocomplete="off" placeholder="$">
+   <div class="two"><div><label for="g-cat">En qué</label><select id="g-cat"></select></div><div><label for="g-by">Quién pagó</label><select id="g-by"></select></div></div>
+   <label for="g-note">Detalle, si hace falta</label><input id="g-note" autocomplete="off"><button class="btn">Anotar gasto</button></form>
+  <div id="gastos"></div>
+ </div>
+</section>
 <section id="t-plata" hidden>
- <div class="top"><div class="w"><h1>Presupuesto</h1><div class="figs"><div><b id="m-left"></b>falta pagar</div><div><b id="m-tot"></b>en total</div></div><div class="bar"><i id="m-bar" style="width:0"></i></div><p id="m-paid"></p></div></div>
+ <div class="top"><div class="w"><h1>Plata</h1><div class="subs"></div><div class="figs"><div><b id="m-left"></b>falta pagar</div><div><b id="m-tot"></b>en total</div></div><div class="bar"><i id="m-bar" style="width:0"></i></div><p id="m-paid"></p></div></div>
  <div class="w" id="money"></div>
 </section>
 <section id="t-notas" hidden>
