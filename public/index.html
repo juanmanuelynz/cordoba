@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Viaje</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121917" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#17516e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1b22" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,7 +17,8 @@
 <div id="scroll">
 <div id="msg" role="status" hidden><div class="w"></div></div>
 <section id="t-viaje">
- <div class="top"><div class="w"><h1 id="title">Viaje</h1><p id="dates"></p><span class="count" id="count" hidden></span></div></div>
+ <div class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Punilla_Department%2C_Cordoba%2C_Argentina_-_panoramio_%285%29.jpg/1920px-Punilla_Department%2C_Cordoba%2C_Argentina_-_panoramio_%285%29.jpg" alt="" fetchpriority="high"><div class="w"><span class="count" id="count" hidden></span><h1 id="title">Viaje</h1><p id="dates"></p></div></div>
+ <div id="dest" class="dest" hidden></div>
  <div class="w" id="trip"></div>
 </section>
 <section id="t-llevar" hidden>
@@ -51,6 +52,7 @@
   <p id="synced" class="s" style="margin-top:8px"></p>
   <div class="row" style="margin-top:12px"><button class="btn alt" id="copyall">Copiar todo como texto</button><button class="btn alt" id="backup">Guardar una copia</button></div>
   <div id="howto" hidden><div class="cat"><h2>Ponerla en el inicio</h2></div><p>En el iPhone, abrila en Safari, tocá Compartir y después Agregar a inicio. Así abre como una app y guarda todo para cuando no haya señal.</p></div>
+  <div class="cat"><h2>Fotos</h2></div><p id="credits" class="s"></p>
   <button class="btn bad" id="logout" style="margin-top:20px;padding-inline:0">Salir en este teléfono</button>
  </div>
 </section>
@@ -58,9 +60,8 @@
 <nav aria-label="Secciones"><div id="nav"></div></nav>
 <dialog id="sheet" aria-labelledby="sh-t"><form id="shform" novalidate></form></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" hidden>Deshacer</button></div>
-<div id="login" hidden><form id="loginform">
- <img src="icon-192.png" alt="" width="64" height="64">
- <h1>Viaje</h1>
+<div id="login" hidden><img class="bgimg" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Punilla_Department%2C_Cordoba%2C_Argentina_-_panoramio_%285%29.jpg/1920px-Punilla_Department%2C_Cordoba%2C_Argentina_-_panoramio_%285%29.jpg" alt=""><form id="loginform">
+ <h1>Córdoba 2027</h1>
  <p class="tip" id="logintip" hidden>Primero agregala al inicio: tocá Compartir y después Agregar a inicio. Abrila desde ahí y entrá con el PIN.</p>
  <label for="pin">PIN de la familia</label>
  <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>

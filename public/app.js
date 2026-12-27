@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(v==null||v===false)continue;if(k==='on')for(const[n,f]of Object.entries(v))e.addEventListener(n,f);else if(k==='cls')e.className=v;else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e};
 const svg=(d,sw=2.2)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS('http://www.w3.org/2000/svg','path');for(const[k,v]of Object.entries({d,fill:'none',stroke:'currentColor','stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'}))p.setAttribute(k,v);s.append(p);return s};
-const PEN='M4 20l1-4L16 5l3 3L8 19z',CHECK='M5 12.5l4.5 4.5L19 7',DOWN='M7 10l5 5 5-5';
+const PEN='M4 20l1-4L16 5l3 3L8 19z',CHECK='M5 12.5l4.5 4.5L19 7',DOWN='M7 10l5 5 5-5',CAR='M4 16v-3.500l2-5.500h12l2 5.500V16zM4 12.500h16M6.500 16v2M17.500 16v2M7.500 14.300h.1M16.400 14.300h.1';
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const DAYS=['dom','lun','mar','mié','jue','vie','sáb'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
@@ -110,21 +110,33 @@ const tick=(x,n,label)=>h('button',{cls:'tick',id:'k-'+x.id,role:'checkbox','ari
 const pen=(kind,x,label)=>h('button',{cls:'edit',id:'e-'+x.id,'aria-label':'Editar '+label,on:{click:()=>edit(kind,x)}},svg(PEN));
 const wait=n=>h('p',{cls:'empty'},got.has(n)?'Todavía no hay nada acá.':'Cargando…');
 
+/* fotos: la dirección viene con los datos; el teléfono las guarda para verlas sin señal */
+const okImg=u=>/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(u||'');
+const photo=(x,w)=>okImg(x.img)?h('img',{src:str(x.img).replace(/\/\d+px-/,`/${w}px-`),alt:'',loading:'lazy',style:x.pos?`object-position:${/^[\d% ]+$/.test(x.pos)?x.pos:'50% 50%'}`:null,on:{error:e=>e.target.remove()}}):null;
+/* deja todas las fotos guardadas, también las que todavía no se vieron */
+let fotos='';
+const guardar=async()=>{const u=[document.querySelector('.hero img')?.src,...sorted('stays').filter(x=>okImg(x.img)).flatMap(x=>[330,960].map(w=>str(x.img).replace(/\/\d+px-/,`/${w}px-`)))].filter(Boolean),k=u.join();
+ if(k===fotos||noNet||!window.caches)return;fotos=k;
+ try{const c=await caches.open('viaje-fotos');
+  for(const r of await c.keys())if(!u.includes(r.url))await c.delete(r);
+  for(const x of u)if(!await c.match(x)){const r=await fetch(x,{mode:'cors',credentials:'omit'});if(r.ok)await c.put(x,r)}}catch{fotos=''}};
 const R={
 viaje(){
  const m=find('meta','trip')||{},t=today(),a=day(m.start),b=day(m.end);
  if(m.title){$('title').textContent=m.title;document.title=m.title}
  const kms=S.legs.reduce((n,l)=>n+num(l.km),0);$('dates').textContent=a&&b?`${range(m.start,m.end)}, ${diff(b,a)} noches${kms?` y ${kms.toLocaleString('es-AR')} km`:''}`:'';
  const c=$('count');c.hidden=!a;
+ const go2=id=>$('st-'+id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
  if(a){const n=diff(a,t);c.textContent=n>1?`Faltan ${n} días`:n===1?'Salimos mañana':n===0?'Salimos hoy':b&&t<=b?`Día ${1-n} de ${diff(b,a)+1}`:'¡Qué buen viaje!'}
  const legs=sorted('legs'),stays=sorted('stays');
- const next=legs.find(l=>day(l.date)>=t);if(opened===null&&next)opened=new Set([next.id]);
+ const D=$('dest'),left=D.scrollLeft;D.hidden=!stays.length;D.replaceChildren(...stays.map(x=>h('button',{cls:'dcard'+(x.img?'':' none'),id:'d-'+x.id,on:{click:()=>go2(x.id)}},photo(x,330),h('span',{cls:'cap'},h('b',{},str(x.town)),h('span',{},x.open?str(x.name):range(x.from,x.to))))));D.scrollLeft=left;
+ const next=legs.find(l=>day(l.date)>=t);if(opened===null&&next)opened=new Set(diff(day(next.date),t)<=1?[next.id]:[]);
  const out=[];
  const all=[...legs.map(x=>({x,k:'l',d:x.date+'a'})),...stays.map(x=>({x,k:'s',d:x.from+'b'}))].sort((p,q)=>p.d<q.d?-1:1);
  for(const{x,k}of all){
   if(k==='l'){const d=day(x.date),ss=stopsOf(x.id),on=ss.filter(s=>s.on).length;
    const det=h('details',{cls:'leg'+(d&&+d===+t?' now':'')},
-    h('summary',{id:'s-'+x.id},h('div',{},h('small',{},cap(long(x.date))||'Sin fecha'),h('h3',{},str(x.title))),h('span',{cls:'km'},x.km?num(x.km).toLocaleString('es-AR')+' km':''),svg(DOWN,2)),
+    h('summary',{id:'s-'+x.id},h('span',{cls:'ic'},svg(CAR,1.7)),h('div',{},h('small',{},cap(long(x.date))||'Sin fecha'),h('h3',{},str(x.title))),h('span',{cls:'km'},x.km?num(x.km).toLocaleString('es-AR')+' km':''),svg(DOWN,2)),
     h('div',{cls:'legbody'},x.via&&h('p',{},str(x.via)),
      h('ul',{cls:'stops'},ss.map(s=>h('li',{cls:s.on?'on':''},h('h3',{},str(s.name)),s.note&&h('p',{},str(s.note)),
        h('div',{cls:'acts'},link(placeUrl(s),'Ver en Maps'),h('button',{id:'on-'+s.id,on:{click:()=>{if(!s.on&&on>=3)return say('En el celular Maps acepta hasta 3 paradas. Sacá una primero.');patch('stops',s.id,{on:!s.on})}}},s.on?'Sacar de la ruta':'Sumar a la ruta'),h('button',{id:'e-'+s.id,on:{click:()=>edit('stops',s)}},'Editar')))),
@@ -134,10 +146,13 @@ viaje(){
    det.addEventListener('toggle',()=>{opened??=new Set();det.open?opened.add(x.id):opened.delete(x.id)});
    out.push(det)
   }else{const f=day(x.from),e=day(x.to),n=f&&e?diff(e,f):0,op=stopsOf(x.id),isnow=f&&e&&t>=f&&t<e;
-   out.push(h('div',{cls:'stay'+(isnow?' now':'')},h('div',{cls:'hd'},h('h2',{},str(x.town)),h('span',{cls:'n'},n?`${n} ${n===1?'noche':'noches'}`:'')),
-    h('p',{},h('b',{},str(x.name))),f&&h('small',{},`${cap(long(x.from))} a ${long(x.to)}`),x.info&&h('p',{style:'white-space:pre-line'},str(x.info)),
-    op.length?h('ul',{cls:'stops plain'},op.map(s=>h('li',{cls:s.on?'on':''},h('h3',{},str(s.name)),s.note&&h('p',{},str(s.note)),h('div',{cls:'acts'},link(placeUrl(s),'Ver en Maps'),h('button',{id:'e-'+s.id,on:{click:()=>edit('opts',s)}},'Editar'))))):null,
-    h('div',{cls:'acts'},(x.pid||x.q)&&link(placeUrl(x),'Ver en Maps'),h('button',{id:'e-'+x.id,on:{click:()=>edit('stays',x)}},'Editar'),x.open&&h('button',{id:'ao-'+x.id,on:{click:()=>edit('opts',null,{at:x.id})}},'Sumar opción'))))}
+   out.push(h('article',{cls:'stay'+(isnow?' now':'')+(x.open?' open':''),id:'st-'+x.id},photo(x,960),
+    h('div',{cls:'body'},h('div',{cls:'hd'},h('h2',{},str(x.town)),h('span',{cls:'n'},n?`${n} ${n===1?'noche':'noches'}`:'')),
+     h('p',{cls:'nm'},str(x.name)),f&&h('small',{},`${cap(long(x.from))} a ${long(x.to)}`),
+     x.info&&h('ul',{cls:'info'},str(x.info).split('\n').filter(Boolean).map(l=>h('li',{},l))),
+     op.length?h('ul',{cls:'stops'},op.map(s=>h('li',{cls:s.on?'on':''},h('h3',{},str(s.name)),s.note&&h('p',{},str(s.note)),h('div',{cls:'acts'},link(placeUrl(s),'Ver en Maps'),h('button',{id:'e-'+s.id,on:{click:()=>edit('opts',s)}},'Editar'))))):null,
+     h('div',{cls:'row foot'},(x.pid||x.q)&&link(placeUrl(x),'Ver en Maps','btn'),x.open&&h('button',{cls:'btn',id:'ao-'+x.id,on:{click:()=>edit('opts',null,{at:x.id})}},'Sumar opción'),h('button',{cls:'btn alt',id:'e-'+x.id,on:{click:()=>edit('stays',x)}},'Editar')))))
+}
  }
  if(m.links?.length)out.push(h('div',{cls:'block last'},h('h2',{},'Antes de salir a la ruta'),h('p',{style:'margin-top:6px'},str(m.linksNote)),h('div',{cls:'acts'},m.links.filter(l=>/^https:\/\//.test(l.u)).map(l=>link(l.u,str(l.t))))));
  $('trip').replaceChildren(...(out.length?out:[got.has('legs')&&!NAMES.some(n=>S[n].length)?firstLoad():wait('legs')]))},
@@ -180,14 +195,16 @@ plata(){
  const lodge=M.filter(x=>x.g==='dormir'),rest=M.filter(x=>x.g!=='dormir');
  $('money').replaceChildren(...(M.length?[
   m&&h('div',{cls:'block'},h('h2',{},`Efectivo para llevar: ${cash(num(m.cash))}`),h('p',{style:'margin-top:6px'},str(m.cashNote)),h('div',{cls:'acts'},h('button',{id:'e-cash',on:{click:()=>edit('meta',m)}},'Editar'))),
-  h('div',{cls:'cat'},h('h2',{},'Alojamientos'),h('small',{cls:'key'},h('i',{style:'background:var(--acc)'}),'pagado ',h('i',{style:'background:var(--rest);margin-left:10px'}),'falta')),...lodge.map(row),
-  h('div',{cls:'cat'},h('h2',{},'Ruta, comida y paseos')),...rest.map(row),
+  h('div',{cls:'cat'},h('h2',{},'Alojamientos'),h('small',{cls:'key'},h('i',{style:'background:var(--fill)'}),'pagado ',h('i',{style:'background:var(--sun);margin-left:10px'}),'falta')),h('div',{cls:'mons'},lodge.map(row)),
+  h('div',{cls:'cat'},h('h2',{},'Ruta, comida y paseos')),h('div',{cls:'mons'},rest.map(row)),
   h('button',{cls:'btn alt',id:'addmoney',style:'margin-top:14px',on:{click:()=>edit('money',null,{g:'otro',paid:0})}},'Sumar un gasto')].filter(Boolean):[wait('money')]))},
 notas(){
  const mins=Math.round((Date.now()-syncedAt)/6e4);$('synced').textContent=syncedAt?`Última actualización: ${mins<1?'recién':mins<60?`hace ${mins} min`:new Date(syncedAt).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${box.length?`. Cambios por mandar: ${box.length}`:''}.`:'';
  const T=sorted('todos'),l=T.filter(x=>!x.done).length;
  $('todosum').textContent=T.length?l?`${l} ${l===1?'pendiente':'pendientes'} por hacer`:'No queda ningún pendiente':'';
  $('todos').replaceChildren(T.length?h('ul',{cls:'list'},[...T.filter(x=>!x.done),...T.filter(x=>x.done)].map(x=>h('li',{cls:x.done?'done':''},tick(x,'todos',str(x.text)),h('div',{cls:'txt'},h('span',{},str(x.text)),x.who&&h('b',{cls:'tag'},str(x.who))),pen('todos',x,str(x.text))))):wait('todos'));
+ const C=[{by:'Andy Abir Alan',lic:'CC BY-SA 3.0',src:'https://commons.wikimedia.org/wiki/File:Punilla_Department,_Cordoba,_Argentina_-_panoramio_(5).jpg',town:'Portada'},...sorted('stays').filter(x=>okImg(x.img)&&x.by)];
+ $('credits').replaceChildren('De Wikimedia Commons. ',...C.flatMap((x,i)=>[i?', ':'',/^https:\/\/commons\.wikimedia\.org\//.test(x.src||'')?link(x.src,str(x.town)):str(x.town),` (${x.by}, ${x.lic})`]),'.');
  const N=sorted('notes');$('notes').replaceChildren(...(N.length?N.map(x=>h('div',{cls:'note'},h('div',{},h('h3',{},str(x.title)),h('p',{},str(x.text))),pen('notes',x,str(x.title)))):[wait('notes')]))}
 };
 const cap=s=>{s=str(s);return s.charAt(0).toUpperCase()+s.slice(1)};
@@ -203,7 +220,7 @@ const fullText=()=>{const o=[],m=find('meta','trip')||{},p=(...a)=>o.push(...a);
  p('','NOTAS');for(const x of sorted('notes'))p('',str(x.title),str(x.text));
  return o.join('\n')};
 
-const paint=()=>{const f=document.activeElement?.id;R[tab]();if(f&&document.activeElement?.id!==f&&!$('sheet').open)$(f)?.focus({preventScroll:true})};
+const paint=()=>{const f=document.activeElement?.id;R[tab]();if(S.stays.length)guardar();if(f&&document.activeElement?.id!==f&&!$('sheet').open)$(f)?.focus({preventScroll:true})};
 let queued=false;const soon=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
 const TABS=[['viaje','Viaje','M5 20L10 4M19 20L14 4M12 5v2M12 11v2M12 17v2'],['llevar','Llevar','M5 8h14v11H5zM9 8V5h6v3M9 12v3M15 12v3'],['preguntar','Preguntar','M4 5h16v11H11l-5 4v-4H4zM10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1M12 13.6v.1'],['plata','Plata','M3 7h18v11H3zM12 10.2a2.3 2.3 0 1 0 0 4.600a2.300 2.300 0 1 0 0-4.600M6 10v.1M18 15v.1'],['notas','Notas','M6 4h12v16H6zM9 8h6M9 12h6M9 16h3']];
 $('nav').append(...TABS.map(([k,l,d])=>h('button',{id:'n-'+k,on:{click:()=>go(k)}},svg(d,1.8),h('span',{},l))));
