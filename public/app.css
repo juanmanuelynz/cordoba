@@ -164,12 +164,11 @@ p.chk{color:var(--earth)!important;font-size:15px;line-height:1.4;margin-top:6px
 .meds{margin-top:6px}.meds li{padding:12px 0 4px}
 .aviso{background:var(--warn);color:var(--warnink);border-radius:18px;padding:16px 18px;margin-top:14px}
 .aviso small{display:block;color:inherit;margin-top:10px}
-.nafta{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-.nafta ul{list-style:none;margin:4px 0 0;padding:0}
-.nafta li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:6px 0;font-size:15px;line-height:1.4}
-.nafta li small{display:block}
-.nafta .map{margin-top:-6px}
-.tag.sun{background:var(--sun);color:var(--sunink);display:table;margin:3px 0 2px}
+.leg .stops li.fuel::after{display:none}
+.leg .stops li.fuel>svg{position:absolute;z-index:1;left:-4px;top:8px;width:22px;height:22px;background:var(--card);color:var(--acc)}
+.leg .stops li.fuel.on>svg{color:light-dark(#8a5c00,#e9b03a)}
+.leg .stops summary .tag{margin:2px 0 0;white-space:nowrap;font-size:12.5px;padding-inline:8px}
+.tag.sun{background:var(--sun);color:var(--sunink)}
 .lleg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
 .lleg dt{color:var(--mut)}.lleg dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .st.tres{grid-template-columns:1.3fr 1fr 1.2fr}
