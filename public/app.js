@@ -18,7 +18,7 @@ const STATES=[['','Sin preguntar'],['ask','Pregunté'],['yes','Tienen'],['no','N
 /* estado: una colección por tipo de cosa */
 const NAMES=['meta','legs','stays','stops','items','asks','money','todos','notes'];
 const S=Object.fromEntries(NAMES.map(n=>[n,[]])),got=new Set();
-let version='',syncedAt=0,tab='viaje',onlyLeft=store.get('viaje-falta','')==='1',opened=null,draft=null;
+let version='',syncedAt=0,tab='viaje',onlyLeft=store.get('viaje-falta','')==='1',opened=new Set(),draft=null;
 const sorted=n=>[...S[n]].sort((a,b)=>num(a.o)-num(b.o)||(a.id<b.id?-1:1));
 const find=(n,id)=>S[n].find(x=>x.id===id);
 
@@ -130,21 +130,22 @@ viaje(){
  if(a){const n=diff(a,t);c.textContent=n>1?`Faltan ${n} días`:n===1?'Salimos mañana':n===0?'Salimos hoy':b&&t<=b?`Día ${1-n} de ${diff(b,a)+1}`:'¡Qué buen viaje!'}
  const legs=sorted('legs'),stays=sorted('stays');
  const D=$('dest'),left=D.scrollLeft;D.hidden=!stays.length;D.replaceChildren(...stays.map(x=>h('button',{cls:'dcard'+(x.img?'':' none'),id:'d-'+x.id,on:{click:()=>go2(x.id)}},photo(x,330),h('span',{cls:'cap'},h('b',{},str(x.town)),h('span',{},x.open?str(x.name):range(x.from,x.to))))));D.scrollLeft=left;
- const next=legs.find(l=>day(l.date)>=t);if(opened===null&&next)opened=new Set(diff(day(next.date),t)<=1?[next.id]:[]);
  const out=[];
  const all=[...legs.map(x=>({x,k:'l',d:x.date+'a'})),...stays.map(x=>({x,k:'s',d:x.from+'b'}))].sort((p,q)=>p.d<q.d?-1:1);
  for(const{x,k}of all){
   if(k==='l'){const d=day(x.date),ss=stopsOf(x.id),on=ss.filter(s=>s.on).length;
-   const det=h('details',{cls:'leg'+(d&&+d===+t?' now':'')},
-    h('summary',{id:'s-'+x.id},h('span',{cls:'ic'},svg(CAR,1.7)),h('div',{},h('small',{},cap(long(x.date))||'Sin fecha'),h('h3',{},str(x.title))),h('span',{cls:'km'},x.km?num(x.km).toLocaleString('es-AR')+' km':''),svg(DOWN,2)),
+   /* las paradas quedan siempre a la vista; el detalle de cada una se abre al tocarla */
+   const stop=s=>{const d=h('details',{},h('summary',{id:'s-'+s.id},h('h3',{},str(s.name)),h('small',{},s.on?'En la ruta':'Otra opción',svg(DOWN,2))),
+     s.note&&h('p',{},str(s.note)),
+     h('div',{cls:'acts'},h('button',{id:'on-'+s.id,on:{click:()=>{if(!s.on&&on>=3)return say('En el celular Maps acepta hasta 3 paradas. Sacá una primero.');patch('stops',s.id,{on:!s.on})}}},s.on?'Sacar de la ruta':'Sumar a la ruta'),h('button',{id:'e-'+s.id,on:{click:()=>edit('stops',s)}},'Editar')));
+    d.open=opened.has(s.id);d.addEventListener('toggle',()=>{d.open?opened.add(s.id):opened.delete(s.id)});
+    const m=link(placeUrl(s),'Maps','map');m.setAttribute('aria-label',`Ver ${str(s.name)} en Maps`);
+    return h('li',{cls:s.on?'on':''},d,m)};
+   out.push(h('article',{cls:'leg'+(d&&+d===+t?' now':''),id:'lg-'+x.id},
+    h('div',{cls:'hd'},h('span',{cls:'ic'},svg(CAR,1.7)),h('div',{},h('small',{},cap(long(x.date))||'Sin fecha'),h('h2',{},str(x.title))),h('span',{cls:'km'},x.km?num(x.km).toLocaleString('es-AR')+' km':'')),
     h('div',{cls:'legbody'},x.via&&h('p',{},str(x.via)),
-     h('ul',{cls:'stops'},ss.map(s=>h('li',{cls:s.on?'on':''},h('h3',{},str(s.name)),s.note&&h('p',{},str(s.note)),
-       h('div',{cls:'acts'},link(placeUrl(s),'Ver en Maps'),h('button',{id:'on-'+s.id,on:{click:()=>{if(!s.on&&on>=3)return say('En el celular Maps acepta hasta 3 paradas. Sacá una primero.');patch('stops',s.id,{on:!s.on})}}},s.on?'Sacar de la ruta':'Sumar a la ruta'),h('button',{id:'e-'+s.id,on:{click:()=>edit('stops',s)}},'Editar')))),
-      h('li',{cls:'end'},h('h3',{},str(x.b?.name)||'Llegada'))),
-     h('div',{cls:'row'},link(routeUrl(x),on?`Abrir la ruta con ${on} ${on===1?'parada':'paradas'}`:'Abrir la ruta en Maps','btn'),h('button',{cls:'btn alt',id:'as-'+x.id,on:{click:()=>edit('stops',null,{at:x.id})}},'Sumar parada'),h('button',{cls:'btn alt',id:'e-'+x.id,on:{click:()=>edit('legs',x)}},'Editar tramo'))));
-   det.open=!!opened?.has(x.id);
-   det.addEventListener('toggle',()=>{opened??=new Set();det.open?opened.add(x.id):opened.delete(x.id)});
-   out.push(det)
+     ss.length?h('ul',{cls:'stops'},ss.map(stop),h('li',{cls:'end'},h('h3',{},str(x.b?.name)||'Llegada'))):h('p',{cls:'nostop'},'Todavía no hay paradas guardadas para este tramo.'),
+     h('div',{cls:'row foot'},link(routeUrl(x),on?`Abrir la ruta con ${on} ${on===1?'parada':'paradas'}`:'Abrir la ruta en Maps','btn'),h('button',{cls:'btn alt',id:'as-'+x.id,on:{click:()=>edit('stops',null,{at:x.id})}},'Sumar parada'),h('button',{cls:'btn alt',id:'e-'+x.id,on:{click:()=>edit('legs',x)}},'Editar tramo')))));
   }else{const f=day(x.from),e=day(x.to),n=f&&e?diff(e,f):0,op=stopsOf(x.id),isnow=f&&e&&t>=f&&t<e;
    out.push(h('article',{cls:'stay'+(isnow?' now':'')+(x.open?' open':''),id:'st-'+x.id},photo(x,960),
     h('div',{cls:'body'},h('div',{cls:'hd'},h('h2',{},str(x.town)),h('span',{cls:'n'},n?`${n} ${n===1?'noche':'noches'}`:'')),
