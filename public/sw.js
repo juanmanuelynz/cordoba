@@ -1,3 +1,4 @@
+/* v2 */
 /* Guarda la app en el teléfono para que abra sin internet. Los datos no pasan por acá. */
 const CACHE = 'viaje-app';
 const CODE = ['/', '/app.js', '/app.css'];
