@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaje</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2b3a78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Viaje">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="scroll">
+<div id="msg" role="status" hidden><div class="w"></div></div>
+<section id="t-viaje">
+ <div class="hero">
+  <svg viewBox="0 0 760 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <circle cx="560" cy="96" r="42" fill="var(--moon)"/>
+   <path d="M0 210C70 168 120 176 178 150C232 126 268 168 330 160C392 152 420 112 486 122C548 132 588 176 648 160C700 146 728 150 760 138V340H0Z" fill="var(--r1)"/>
+   <path d="M0 250C60 214 128 232 190 204C258 174 300 214 366 214C436 214 470 176 540 186C610 196 660 226 760 196V340H0Z" fill="var(--r2)"/>
+   <path d="M0 288C90 258 160 274 250 258C350 240 430 268 520 252C610 236 690 254 760 244V340H0Z" fill="var(--r3)"/>
+   <path d="M236 340C262 318 402 316 408 300C413 287 330 288 336 276C341 267 398 266 420 259L432 260C414 268 366 272 364 279C361 288 446 288 446 302C446 320 356 322 340 340Z" fill="light-dark(#dfe6fa,#8b98d6)"/>
+   <g transform="translate(352 282)"><path d="M8 -4H46V1H8Z" fill="#ffc833"/><path d="M2 14C2 6 8 2 16 2H38C46 2 50 8 56 11C61 12 62 15 62 21H0C0 18 0 16 2 14Z" fill="#fff"/><path d="M8 11C9 7 12 5 17 5H25V11ZM28 5H37C42 5 45 8 48 11H28Z" fill="#2b3a78"/><path d="M0 19H62V22H0Z" fill="#c9d3f2"/><circle cx="14" cy="22" r="6" fill="#10152c"/><circle cx="48" cy="22" r="6" fill="#10152c"/><circle cx="14" cy="22" r="2.4" fill="#dfe6fa"/><circle cx="48" cy="22" r="2.4" fill="#dfe6fa"/></g>
+  </svg>
+  <div class="w"><h1 id="title">Viaje</h1><p id="dates"></p><span class="count" id="count" hidden></span></div>
+ </div>
+ <div class="w" id="trip"></div>
+</section>
+<section id="t-llevar" hidden>
+ <div class="top"><div class="w"><h1>Para llevar</h1><p id="packsum"></p><div class="bar"><i id="packbar" style="width:0"></i></div></div></div>
+ <div class="w">
+  <form class="add" id="additem"><input id="newitem" autocomplete="off" aria-label="Sumar a la lista" placeholder="Sumar (separá con comas)"><button class="btn sun">Sumar</button><select id="newcat" aria-label="Grupo"></select></form>
+  <button class="go" id="goask"></button>
+  <div class="seg" role="group" aria-label="Qué mostrar"><button id="f-all" type="button">Todo</button><button id="f-left" type="button">Lo que falta</button></div>
+  <div id="pack"></div>
+ </div>
+</section>
+<section id="t-preguntar" hidden>
+ <div class="top"><div class="w"><h1>Preguntar</h1><p id="asksum"></p></div></div>
+ <div class="w" id="asks"></div>
+</section>
+<section id="t-plata" hidden>
+ <div class="top"><div class="w"><h1>Presupuesto</h1><div class="figs"><div><b id="m-left"></b>falta pagar</div><div><b id="m-tot"></b>en total</div></div><div class="bar"><i id="m-bar" style="width:0"></i></div><p id="m-paid"></p></div></div>
+ <div class="w" id="money"></div>
+</section>
+<section id="t-notas" hidden>
+ <div class="top"><div class="w"><h1>Pendientes y notas</h1><p id="todosum"></p></div></div>
+ <div class="w">
+  <form class="add" id="addtodo"><input id="newtodo" autocomplete="off" aria-label="Sumar un pendiente" placeholder="Sumar un pendiente"><button class="btn sun">Sumar</button></form>
+  <div id="todos" style="margin-top:16px"></div>
+  <div class="cat"><h2>Lo que averiguamos</h2></div>
+  <div id="notes"></div>
+  <button class="btn alt" id="addnote" style="margin-top:12px">Sumar una nota</button>
+  <div class="cat"><h2>Para cuando no haya señal</h2></div>
+  <p>La app abre y se puede editar sin internet. Los cambios quedan en este teléfono y se mandan cuando vuelve la señal.</p>
+  <p style="margin-top:8px">Los enlaces a Maps sí necesitan señal. Para tener el mapa igual, bajá la zona en Google Maps antes de salir.</p>
+  <p id="synced" class="s" style="margin-top:8px"></p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="copyall">Copiar todo como texto</button><button class="btn alt" id="backup">Guardar una copia</button></div>
+  <div id="howto" hidden><div class="cat"><h2>Ponerla en el inicio</h2></div><p>En el iPhone, abrila en Safari, tocá Compartir y después Agregar a inicio. Así abre como una app y guarda todo para cuando no haya señal.</p></div>
+  <button class="btn bad" id="logout" style="margin-top:20px;padding-inline:0">Salir en este teléfono</button>
+ </div>
+</section>
+</div>
+<nav aria-label="Secciones"><div id="nav"></div></nav>
+<dialog id="sheet" aria-labelledby="sh-t"><form id="shform" novalidate></form></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button" hidden>Deshacer</button></div>
+<div id="login" hidden><form id="loginform">
+ <h1>Viaje</h1>
+ <p class="tip" id="logintip" hidden>Primero agregala al inicio: tocá Compartir y después Agregar a inicio. Abrila desde ahí y entrá con el PIN.</p>
+ <label for="pin">PIN de la familia</label>
+ <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+ <button class="btn sun">Entrar</button><p class="err" id="loginerr" role="alert"></p>
+</form></div>
+<script src="app.js" type="module"></script>
+</body></html>

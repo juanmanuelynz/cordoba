@@ -1,0 +1,17 @@
+{
+ "name": "viaje-app",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "description": "App de viaje en familia que funciona sin internet",
+ "engines": {
+  "node": "22.x"
+ },
+ "scripts": {
+  "dev": "node test/server.js",
+  "test": "node test/api.test.js"
+ },
+ "dependencies": {
+  "pg": "^8.23.1"
+ }
+}
