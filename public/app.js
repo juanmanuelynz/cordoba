@@ -85,7 +85,8 @@ const F={
  stays:{t:'Alojamiento',f:[['name','Nombre'],['town','Localidad'],['q','Dirección, para encontrarlo en Maps'],['dir','Dirección, como nos la pasaron'],['from','Llegada','date'],['to','Salida','date'],['inT','A qué hora entramos'],['outT','Hasta qué hora podemos salir'],['contacto','Con quién hablamos'],['tel','Teléfonos'],['wa','WhatsApp'],['llave','Cómo se entra','area'],['pago','Qué falta pagar y cómo','area'],['info','Detalle','area']]},
  legs:{t:'Tramo',f:[['date','Día','date'],['title','De dónde a dónde'],['km','Kilómetros','num'],['via','Por dónde','area']]},
  asks:{t:'Pregunta',f:[['q','Qué preguntamos (con signos de pregunta si es un dato, como un horario)'],['ans','Qué contestaron','area']]},
- money:{t:'Monto del presupuesto',f:[['name','Qué es'],['total','Monto total','num'],['paid','Ya pagado','num'],['when','Cuándo se paga'],['how','Cómo'],['note','Detalle','area'],['est','Es un monto estimado','check']]},
+ money:{t:'Pago',f:[['name','Qué es'],['total','Monto total','num'],['paid','Ya pagado','num'],['when','Cuándo se paga'],['how','Cómo'],['note','Detalle','area'],['est','Es un monto estimado','check'],['open','Todavía sin reservar','check']]},
+ rubro:{c:'money',t:'Rubro',f:[['name','Cómo se llama']]},
  places:{t:'Lugar',f:[['name','Nombre'],['k','Qué es',Object.values(KINDS).flat()],['q','Dirección o ciudad, para encontrarlo en Maps'],['tel','Teléfonos, separados por /'],['wa','WhatsApp'],['hs','Horario'],['note','Detalle','area'],['chk','Qué falta confirmar','area']]},
  spend:{t:'Gasto',f:[['amt','Cuánto','num'],['cat','En qué','cat'],['who','Quién pagó','who'],['date','Día','date'],['note','Detalle']]},
  meta:{t:'Efectivo para llevar',f:[['cash','Monto','num'],['cashNote','Detalle','area']]}};
@@ -160,9 +161,10 @@ const lugar=p=>h('li',{cls:'place'},h('div',{cls:'hd'},h('h3',{},str(p.name)),pe
  (p.dist||p.hs)&&h('small',{},cap([p.dist,p.hs].filter(Boolean).join('. '))),
  p.ok&&h('p',{cls:'ok'},str(p.ok)),p.chk&&h('p',{cls:'chk'},str(p.chk)),p.note&&h('p',{},str(p.note)),calls(p),
  (p.pid||p.q||p.lat)&&h('div',{cls:'acts'},link(placeUrl(p),'Ver en Maps'),find('stays',p.at)&&link(desde(find('stays',p.at),p),'Distancia por ruta')),p.src&&h('small',{cls:'src'},'Fuente: '+str(p.src)));
-/* gastos: van contra los grupos del presupuesto que ya existen */
-const rubros=()=>[...sorted('money').filter(x=>x.g!=='dormir').map(x=>[x.id,str(x.name)]),['','Otra cosa']];
-const gastado=id=>S.spend.reduce((a,x)=>a+(str(x.cat)===id?num(x.amt):0),0);
+/* lo fijo es lo que hay que pagar sí o sí; lo demás son rubros, donde solo se suman los gastos */
+const fijo=x=>x.g==='dormir'||x.g==='fijo';
+const rubros=()=>[...sorted('money').filter(x=>!fijo(x)).map(x=>[x.id,str(x.name)]),['','Otra cosa']];
+const gastado=id=>{const R=rubros().map(z=>z[0]);return S.spend.reduce((a,x)=>a+((R.includes(str(x.cat))?str(x.cat):'')===id?num(x.amt):0),0)};
 const hoy=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 let selKey='';
 const R={
@@ -191,14 +193,14 @@ gastos(){
  const l=[...S.spend].sort((a,b)=>str(a.date)===str(b.date)?num(b.o)-num(a.o):str(a.date)<str(b.date)?1:-1),sum=q=>q.reduce((a,x)=>a+num(x.amt),0),t=hoy();
  $('g-tot').textContent=cash(sum(l));$('g-day').textContent=cash(sum(l.filter(x=>x.date===t)));
  $('g-who').textContent=ppl.map(p=>[p,sum(l.filter(x=>x.who===p))]).filter(x=>x[1]).map(([p,n])=>`${p} pagó ${cash(n)}`).join(', ');
- const out=[],G=sorted('money').filter(x=>x.g!=='dormir');
- if(G.length)out.push(h('div',{cls:'cat'},h('h2',{},'Contra el presupuesto')),h('div',{cls:'mons'},G.map(x=>{const T=num(x.total),P=num(x.paid)+gastado(x.id),d=T-P;return h('div',{cls:'mon'},h('div',{cls:'hd'},h('span',{},str(x.name)),h('span',{},`${cash(P)} de ${cash(T)}`)),h('div',{cls:'b full'},h('i',{cls:d<0?'over':'',style:`width:${T?Math.min(100,P/T*100):0}%`})),h('small',{cls:d<0?'over':''},d<0?`Nos pasamos por ${cash(-d)}`:`Quedan ${cash(d)}`))})));
- const o=gastado('');if(o)out.push(h('p',{cls:'s',style:'margin:10px 4px 0'},`Además hay ${cash(o)} en otras cosas, fuera de estos grupos.`));
+ const out=[],G=cats.map(([id,t])=>[id,t,gastado(id)]).filter(x=>x[2]).sort((a,b)=>b[2]-a[2]);
+ if(G.length)out.push(h('div',{cls:'cat'},h('h2',{},'Por rubro')),h('div',{cls:'mons'},G.map(([id,t,n])=>h(id?'button':'div',{cls:'mon',id:'r-'+id,'aria-label':id?`Editar rubro: ${t}, ${cash(n)}`:null,on:id?{click:()=>edit('rubro',find('money',id))}:{}},h('div',{cls:'hd'},h('span',{},t),h('span',{},cash(n))),h('div',{cls:'b full'},h('i',{style:`width:${n/G[0][2]*100}%`}))))));
  const name=id=>cats.find(z=>z[0]===str(id))?.[1]||'Otra cosa';let d0;
  out.push(h('div',{cls:'cat'},h('h2',{},'Lo que fuimos gastando')));
  if(!l.length)out.push(h('p',{cls:'empty',style:'padding-top:0'},'Todavía no anotaron ningún gasto.'));
  for(const x of l){if(x.date!==d0){d0=x.date;out.push(h('div',{cls:'dia'},h('h3',{},x.date===t?'Hoy':cap(long(x.date))||'Sin fecha'),h('small',{},cash(sum(l.filter(y=>y.date===x.date))))),h('ul',{cls:'list gl'}))}
   out.at(-1).append(h('li',{},h('div',{cls:'txt'},h('span',{},x.note?str(x.note):name(x.cat)),h('div',{},h('small',{},[x.note&&name(x.cat),x.who&&'pagó '+str(x.who)].filter(Boolean).join(', ')))),h('b',{},cash(num(x.amt))),pen('spend',x,`gasto de ${cash(num(x.amt))}`)))}
+ out.push(h('button',{cls:'btn alt',id:'addrubro',style:'margin-top:16px',on:{click:()=>edit('rubro',null,{g:'otro',total:0,paid:0})}},'Sumar un rubro'));
  $('gastos').replaceChildren(...out)},
 auto(){
  /* se vuelve a dibujar solo si cambió algo, para no cortar la elección de una imagen */
@@ -279,18 +281,20 @@ preguntar(){
     :h('button',{cls:'btn alt',id:'aa-'+s.id,on:{click:()=>edit('asks',null,{at:s.id,st:''})}},'Sumar pregunta')))}
  $('asks').replaceChildren(...(out.length?out:[wait('stays')]))},
 plata(){
- const M=sorted('money'),tot=M.reduce((a,x)=>a+num(x.total),0),ya=x=>num(x.paid)+(x.g==='dormir'?0:gastado(x.id)),pd=M.reduce((a,x)=>a+Math.min(ya(x),num(x.total)),0),m=find('meta','trip');
- $('m-left').textContent=cash(tot-pd);$('m-tot').textContent=cash(tot);$('m-bar').style.width=(tot?pd/tot*100:0)+'%';$('m-paid').textContent=`Ya pagamos ${cash(pd)}`;
- const mx=Math.max(1,...M.map(x=>num(x.total)));
- const row=x=>{const T=num(x.total),P=Math.min(ya(x),T),l=T-P;return h('button',{cls:'mon',id:'m-'+x.id,'aria-label':'Editar '+str(x.name),on:{click:()=>edit('money',x)}},
-  h('div',{cls:'hd'},h('span',{},str(x.name)),h('span',{},cash(T))),h('div',{cls:'b'},h('i',{style:`width:${P/mx*100}%`}),h('u',{style:`width:${l/mx*100}%`})),
-  h('small',{},cap([ya(x)>T?`nos pasamos por ${cash(ya(x)-T)}`:l===0?'pagado':P?`faltan ${cash(l)}`:'',l&&x.when?str(x.when):'',l&&x.how?str(x.how):'',x.est?'monto estimado':''].filter(Boolean).join(', '))),x.note&&h('div',{},h('small',{},str(x.note))))};
- const lodge=M.filter(x=>x.g==='dormir'),rest=M.filter(x=>x.g!=='dormir');
- $('money').replaceChildren(...(M.length?[
-  m&&h('div',{cls:'block'},h('h2',{},`Efectivo para llevar: ${cash(num(m.cash))}`),h('p',{style:'margin-top:6px'},str(m.cashNote)),h('div',{cls:'acts'},h('button',{id:'e-cash',on:{click:()=>edit('meta',m)}},'Editar'))),
-  h('div',{cls:'cat'},h('h2',{},'Alojamientos'),h('small',{cls:'key'},h('i',{style:'background:var(--fill)'}),'pagado ',h('i',{style:'background:var(--sun);margin-left:10px'}),'falta')),h('div',{cls:'mons'},lodge.map(row)),
-  h('div',{cls:'cat'},h('h2',{},'Ruta, comida y paseos')),h('div',{cls:'mons'},rest.map(row)),
-  h('button',{cls:'btn alt',id:'addmoney',style:'margin-top:14px',on:{click:()=>edit('money',null,{g:'otro',paid:0})}},'Sumar al presupuesto')].filter(Boolean):[wait('money')]))},
+ /* solo lo reservado cuenta como falta pagar; lo que no se reservó va aparte, sin sumar */
+ const A=sorted('money').filter(fijo),M=A.filter(x=>!x.open),no=A.filter(x=>x.open),ya=x=>Math.min(num(x.paid),num(x.total)),sum=f=>M.reduce((a,x)=>a+f(x),0),tot=sum(x=>num(x.total)),pd=sum(ya),m=find('meta','trip');
+ $('m-left').textContent=cash(tot-pd);$('m-paid').textContent=cash(pd);$('m-bar').style.width=(tot?pd/tot*100:0)+'%';
+ const mx=Math.max(1,...A.map(x=>num(x.total)));
+ const row=x=>{const T=num(x.total),P=ya(x),l=T-P;return h('button',{cls:'mon',id:'m-'+x.id,'aria-label':'Editar '+str(x.name),on:{click:()=>edit('money',x)}},
+  h('div',{cls:'hd'},h('span',{},str(x.name)),h('span',{},cash(T))),!x.open&&h('div',{cls:'b'},h('i',{style:`width:${P/mx*100}%`}),h('u',{style:`width:${l/mx*100}%`})),
+  h('small',{},cap([x.open?'':l===0?'pagado':P?`faltan ${cash(l)}`:'',l&&x.when?str(x.when):'',l&&x.how?str(x.how):'',x.est?'monto estimado':''].filter(Boolean).join(', '))),x.note&&h('div',{},h('small',{},str(x.note))))};
+ const otros=M.filter(x=>x.g==='fijo');
+ $('money').replaceChildren(...(A.length?[
+  h('div',{cls:'cat'},h('h2',{},'Alojamientos'),h('small',{cls:'key'},h('i',{style:'background:var(--fill)'}),'pagado ',h('i',{style:'background:var(--sun);margin-left:10px'}),'falta')),h('div',{cls:'mons'},M.filter(x=>x.g==='dormir').map(row)),
+  ...(otros.length?[h('div',{cls:'cat'},h('h2',{},'Otros pagos')),h('div',{cls:'mons'},otros.map(row))]:[]),
+  ...(no.length?[h('div',{cls:'cat'},h('h2',{},'Sin reservar')),h('div',{cls:'mons'},no.map(row)),h('p',{cls:'s',style:'margin:10px 4px 0'},'No está sumado en lo que falta pagar.')]:[]),
+  h('button',{cls:'btn alt',id:'addmoney',style:'margin-top:16px',on:{click:()=>edit('money',null,{g:'fijo',paid:0})}},'Sumar algo para pagar'),
+  m&&h('div',{cls:'block'},h('h2',{},`Efectivo para llevar: ${cash(num(m.cash))}`),h('p',{style:'margin-top:6px'},str(m.cashNote)),h('div',{cls:'acts'},h('button',{id:'e-cash',on:{click:()=>edit('meta',m)}},'Editar')))].filter(Boolean):[wait('money')]))},
 notas(){
  const mins=Math.round((Date.now()-syncedAt)/6e4);$('synced').textContent=syncedAt?`Última actualización: ${mins<1?'recién':mins<60?`hace ${mins} min`:new Date(syncedAt).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${box.length?`. Cambios por mandar: ${box.length}`:''}.`:'';
  const T=sorted('todos'),l=T.filter(x=>!x.done).length;
@@ -311,7 +315,7 @@ const fullText=()=>{const o=[],m=find('meta','trip')||{},p=(...a)=>o.push(...a);
  for(const s of real()){const c=Object.values(KINDS).flat().flatMap(k=>cerca(s.id,k));if(c.length)p('','CERCA DE '+str(s.town).toUpperCase());for(const x of c)p(`- ${str(x.k)}: ${[x.name,x.dist,x.hs,x.ok,x.chk,x.note,x.tel,x.wa&&'WhatsApp '+x.wa].filter(Boolean).map(t=>cap(t).replace(/\.$/,'')).join('. ')}`)}
  for(const x of sorted('places').filter(p=>p.k==='Aviso'))p('',str(x.name),str(x.note));
  p('','PARA LLEVAR');for(const x of sorted('items'))p(`${x.done?'[x]':'[ ]'} ${str(x.text)}${x.note?` (${str(x.note)})`:''}`);
- p('','PRESUPUESTO');for(const x of sorted('money'))p(`- ${str(x.name)}: ${cash(num(x.total))}, pagado ${cash(num(x.paid))}${x.g!=='dormir'&&gastado(x.id)?`, gastado ${cash(gastado(x.id))}`:''}`);
+ p('','PAGOS');for(const x of sorted('money').filter(fijo))p(`- ${str(x.name)}: ${cash(num(x.total))}, ${x.open?'sin reservar':`pagado ${cash(num(x.paid))}`}`);
  if(S.spend.length){p('','GASTOS');for(const x of [...S.spend].sort((a,b)=>str(a.date)<str(b.date)?-1:1))p(`- ${long(x.date)}: ${cash(num(x.amt))}, ${rubros().find(z=>z[0]===str(x.cat))?.[1]||''}${x.note?`, ${str(x.note)}`:''}${x.who?`, pagó ${str(x.who)}`:''}`)}
  p('','PENDIENTES');for(const x of sorted('todos'))p(`${x.done?'[x]':'[ ]'} ${str(x.text)}`);
  p('','NOTAS');for(const x of sorted('notes'))p('',str(x.title),str(x.text));
@@ -321,7 +325,7 @@ const paint=()=>{const f=document.activeElement?.id;R[tab]();$('sos').hidden=tab
 let queued=false;const soon=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
 const TABS=[['viaje','Viaje','M5 20L10 4M19 20L14 4M12 5v2M12 11v2M12 17v2'],['cerca','Cerca','M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11zM12 8a2.200 2.200 0 1 0 0 4.400a2.200 2.200 0 1 0 0-4.400'],['llevar','Preparar','M9 6h11M9 12h11M9 18h11M4 6l1 1 1.500-2M4 12l1 1 1.500-2M4 18l1 1 1.500-2'],['gastos','Plata','M3 7h18v11H3zM12 10.2a2.3 2.3 0 1 0 0 4.600a2.300 2.300 0 1 0 0-4.600M6 10v.1M18 15v.1'],['notas','Notas','M6 4h12v16H6zM9 8h6M9 12h6M9 16h3']];
 /* Preparar y Plata tienen partes: el botón de abajo abre la última que se usó */
-const SUBS={llevar:[['llevar','Para llevar'],['papeles','Papeles'],['preguntar','Preguntas']],gastos:[['gastos','Gastos'],['plata','Presupuesto']]},HEAD=Object.fromEntries(Object.entries(SUBS).flatMap(([k,l])=>l.map(([s])=>[s,k]))),last={};
+const SUBS={llevar:[['llevar','Para llevar'],['papeles','Papeles'],['preguntar','Preguntas']],gastos:[['gastos','Gastos'],['plata','Falta pagar']]},HEAD=Object.fromEntries(Object.entries(SUBS).flatMap(([k,l])=>l.map(([s])=>[s,k]))),last={};
 for(const[g,l]of Object.entries(SUBS))for(const[k]of l)$('t-'+k).querySelector('.subs').append(...l.map(([s,t])=>h('button',{type:'button','aria-current':s===k?'true':null,on:{click:()=>go(s)}},t)));
 $('nav').append(...TABS.map(([k,l,d])=>h('button',{id:'n-'+k,on:{click:()=>go(HEAD[tab]===k?tab:last[k]||k)}},svg(d,1.8),h('span',{},l))));
 const pos={};

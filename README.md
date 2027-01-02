@@ -1,6 +1,6 @@
 # App de viaje
 
-App de viaje en familia para el celular: itinerario con paradas y enlaces a Maps, lista para llevar, preguntas a los hospedajes, presupuesto y notas. Abre y se edita sin internet, y los cambios se mandan cuando vuelve la señal.
+App de viaje en familia para el celular: itinerario con paradas y enlaces a Maps, lista para llevar, preguntas a los hospedajes, pagos, gastos y notas. Abre y se edita sin internet, y los cambios se mandan cuando vuelve la señal.
 
 En este repositorio no hay datos del viaje ni claves: los datos viven en la base y el PIN en Vercel.
 
