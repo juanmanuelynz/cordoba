@@ -64,7 +64,8 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok)}catc
 const enc=encodeURIComponent;
 const pt=p=>p.lat&&p.lng?`${p.lat},${p.lng}`:str(p.q||p.name);
 const placeUrl=p=>`https://www.google.com/maps/search/?api=1&query=${enc(p.pid?str(p.name):pt(p))}${p.pid?'&query_place_id='+enc(p.pid):''}`;
-const routeUrl=l=>{const a=l.a||{},b=l.b||{},w=stopsOf(l.id).filter(s=>s.on).slice(0,3);
+/* con una opción elegida, la ruta pasa por ella además de las paradas ya sumadas */
+const routeUrl=(l,op)=>{const a=l.a||{},b=l.b||{},w=stopsOf(l.id).filter(s=>s===op||s.on&&!s.elegir).slice(0,3);
  let u='https://www.google.com/maps/dir/?api=1&travelmode=driving';
  if(a.lat){u+='&origin='+enc(pt(a));if(a.pid)u+='&origin_place_id='+enc(a.pid)}
  u+='&destination='+enc(pt(b));if(b.pid)u+='&destination_place_id='+enc(b.pid);
@@ -81,6 +82,7 @@ const F={
  todos:{t:'Pendiente',f:[['text','Qué hay que hacer'],['who','Quién se ocupa','who']]},
  notes:{t:'Nota',f:[['title','Título'],['text','Texto','area']]},
  stops:{t:'Lugar para parar',f:[['name','Nombre'],['q','Dirección o ciudad, para encontrarlo en Maps'],['note','Detalle','area'],['on','Sumarlo a la ruta','check']]},
+ elegir:{c:'stops',t:'Opción para parar',f:[['name','Nombre'],['q','Dirección o ciudad, para encontrarlo en Maps'],['time','Cuánto se tarda'],['note','Detalle','area']]},
  opts:{c:'stops',t:'Opción para dormir',f:[['name','Nombre'],['q','Dirección o ciudad, para encontrarlo en Maps'],['note','Detalle','area'],['on','Es la que más nos gusta','check']]},
  stays:{t:'Alojamiento',f:[['name','Nombre'],['town','Localidad'],['q','Dirección, para encontrarlo en Maps'],['dir','Dirección, como nos la pasaron'],['from','Llegada','date'],['to','Salida','date'],['inT','A qué hora entramos'],['outT','Hasta qué hora podemos salir'],['contacto','Con quién hablamos'],['tel','Teléfonos'],['wa','WhatsApp'],['llave','Cómo se entra','area'],['pago','Qué falta pagar y cómo','area'],['info','Detalle','area']]},
  legs:{t:'Tramo',f:[['date','Día','date'],['title','De dónde a dónde'],['km','Kilómetros','num'],['via','Por dónde','area']]},
@@ -135,7 +137,7 @@ const papel=f=>`/papel/${f.id}/${f.v}`,urls=new Map();let papeles='',carKey='';
 const bajar=async f=>{const c=await caches.open('viaje-papeles'),hit=await c.match(papel(f));if(hit)return hit;
  const r=await api('/api/file?id='+enc(f.id));if(!r.ok)throw 0;await c.put(papel(f),r.clone());return r};
 const verUrl=async f=>{const k=papel(f);if(!urls.has(k))urls.set(k,URL.createObjectURL(await(await bajar(f)).blob()));return urls.get(k)};
-const guardarPapeles=async()=>{const l=S.car.flatMap(x=>x.files||[]).filter(f=>f.v),k=l.map(papel).join();if(!k||k===papeles||noNet||!window.caches)return;papeles=k;
+const guardarPapeles=async()=>{const l=[...S.car,...S.stays].flatMap(x=>x.files||[]).filter(f=>f.v),k=l.map(papel).join();if(!k||k===papeles||noNet||!window.caches)return;papeles=k;
  try{for(const f of l)await bajar(f);const c=await caches.open('viaje-papeles');for(const r of await c.keys())if(!l.some(f=>new URL(r.url).pathname===papel(f)))await c.delete(r);carKey='';soon()}catch{papeles=''}};
 const subir=async(x,f,file)=>{try{let b=file;
   if(b.size>15e5||!/^image\/(jpeg|png|webp)$/.test(b.type)){const m=await createImageBitmap(b),z=Math.min(1,2600/Math.max(m.width,m.height)),c=h('canvas',{width:Math.round(m.width*z),height:Math.round(m.height*z)});c.getContext('2d').drawImage(m,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
@@ -224,11 +226,11 @@ viaje(){
  const out=[];
  const all=[...legs.map(x=>({x,k:'l',d:x.date+'a'})),...stays.map(x=>({x,k:'s',d:x.from+'b'}))].sort((p,q)=>p.d<q.d?-1:1);
  for(const{x,k}of all){
-  if(k==='l'){const d=day(x.date),ss=stopsOf(x.id),on=ss.filter(s=>s.on).length;
+  if(k==='l'){const d=day(x.date),ss=stopsOf(x.id),on=ss.filter(s=>s.on).length,el=ss.filter(s=>s.elegir);
    /* las paradas quedan siempre a la vista; el detalle de cada una se abre al tocarla */
-   const stop=s=>{const d=h('details',{},h('summary',{id:'s-'+s.id},h('h3',{},str(s.name)),h('small',{},s.last?h('b',{cls:'tag sun'},str(s.last)):[s.fuel&&'Nafta',s.on?'En la ruta':s.fuel?'':'Otra opción'].filter(Boolean).join('. '),svg(DOWN,2))),
-     s.note&&h('p',{},str(s.note)),
-     h('div',{cls:'acts'},h('button',{id:'on-'+s.id,on:{click:()=>{if(!s.on&&on>=3)return say('En el celular Maps acepta hasta 3 paradas. Sacá una primero.');patch('stops',s.id,{on:!s.on})}}},s.on?'Sacar de la ruta':'Sumar a la ruta'),h('button',{id:'e-'+s.id,on:{click:()=>edit('stops',s)}},'Editar')));
+   const stop=s=>{const d=h('details',{},h('summary',{id:'s-'+s.id},h('h3',{},str(s.name)),s.elegir&&h('b',{cls:'tag sun'},`Opción ${el.indexOf(s)+1}`),h('small',{},s.elegir?h('span',{},str(s.time)):s.last?h('b',{cls:'tag sun'},str(s.last)):[s.fuel&&'Nafta',s.on?'En la ruta':s.fuel?'':'Otra opción'].filter(Boolean).join('. '),svg(DOWN,2))),
+     s.note&&h('p',{},str(s.note)),s.eat&&h('p',{},`Para comer: ${str(s.eat.name)}. ${str(s.eat.note)}`),
+     h('div',{cls:'acts'},s.elegir?link(routeUrl(x,s),'Ruta por acá'):h('button',{id:'on-'+s.id,on:{click:()=>{if(!s.on&&on>=3)return say('En el celular Maps acepta hasta 3 paradas. Sacá una primero.');patch('stops',s.id,{on:!s.on})}}},s.on?'Sacar de la ruta':'Sumar a la ruta'),s.eat&&link(placeUrl(s.eat),'Dónde comer'),h('button',{id:'e-'+s.id,on:{click:()=>edit(s.elegir?'elegir':'stops',s)}},'Editar')));
     d.open=opened.has(s.id);d.addEventListener('toggle',()=>{d.open?opened.add(s.id):opened.delete(s.id)});
     const m=link(placeUrl(s),'Maps','map');m.setAttribute('aria-label',`Ver ${str(s.name)} en Maps`);
     return h('li',{cls:(s.on?'on':'')+(s.fuel?' fuel':'')},s.fuel&&svg(FUEL,1.9),d,m)};
@@ -236,12 +238,13 @@ viaje(){
     h('div',{cls:'hd'},h('span',{cls:'ic'},svg(CAR,1.7)),h('div',{},h('small',{},cap(long(x.date))||'Sin fecha'),h('h2',{},str(x.title))),h('span',{cls:'km'},x.km?num(x.km).toLocaleString('es-AR')+' km':'')),
     h('div',{cls:'legbody'},x.via&&h('p',{},str(x.via)),
      ss.length?h('ul',{cls:'stops'},ss.map(stop),h('li',{cls:'end'},h('h3',{},str(x.b?.name)||'Llegada'))):h('p',{cls:'nostop'},'Todavía no hay paradas guardadas para este tramo.'),
-     h('div',{cls:'row foot'},link(routeUrl(x),on?`Abrir la ruta con ${on} ${on===1?'parada':'paradas'}`:'Abrir la ruta en Maps','btn'),h('button',{cls:'btn alt',id:'as-'+x.id,on:{click:()=>edit('stops',null,{at:x.id})}},'Sumar parada'),h('button',{cls:'btn alt',id:'e-'+x.id,on:{click:()=>edit('legs',x)}},'Editar tramo')))));
+     h('div',{cls:'row foot'},...el.length?el.map(s=>link(routeUrl(x,s),`Ruta por ${str(s.short||s.name)}`,'btn')):[link(routeUrl(x),on?`Abrir la ruta con ${on} ${on===1?'parada':'paradas'}`:'Abrir la ruta en Maps','btn')],h('button',{cls:'btn alt',id:'as-'+x.id,on:{click:()=>edit('stops',null,{at:x.id})}},'Sumar parada'),h('button',{cls:'btn alt',id:'e-'+x.id,on:{click:()=>edit('legs',x)}},'Editar tramo')))));
   }else{const f=day(x.from),e=day(x.to),n=f&&e?diff(e,f):0,op=stopsOf(x.id),lleg=[['Entrada',x.inT],['Salida',x.outT],['Dirección',x.dir],['Contacto',x.contacto],['Llaves',x.llave],['Pago',x.pago]].filter(y=>y[1]),falta=S.asks.filter(y=>y.at===x.id&&y.st!=='yes'&&y.st!=='no'),near=cerca(x.id).length,isnow=f&&e&&t>=f&&t<e;
    out.push(h('article',{cls:'stay'+(isnow?' now':'')+(x.open?' open':''),id:'st-'+x.id},photo(x,960),
     h('div',{cls:'body'},h('div',{cls:'hd'},h('h2',{},str(x.town)),h('span',{cls:'n'},n?`${n} ${n===1?'noche':'noches'}`:'')),
      h('p',{cls:'nm'},str(x.name)),f&&h('small',{},`${cap(long(x.from))} a ${long(x.to)}`),
      lleg.length?h('dl',{cls:'lleg'},lleg.flatMap(([k,v])=>[h('dt',{},k),h('dd',{},str(v))])):null,
+     ...(x.files||[]).filter(f=>f.v).map(f=>h('button',{cls:'btn alt',id:'vf-'+f.id,style:'margin-top:16px',on:{click:()=>abrir(f)}},str(f.t))),
      falta.length?h('button',{cls:'go',id:'fq-'+x.id,on:{click:()=>go('preguntar')}},falta.length===1?'Falta 1 respuesta de este hospedaje':`Faltan ${falta.length} respuestas de este hospedaje`):null,
      x.info&&h('ul',{cls:'info'},str(x.info).split('\n').filter(Boolean).map(l=>h('li',{},l))),
      op.length?h('ul',{cls:'stops'},op.map(s=>h('li',{cls:s.on?'on':''},h('h3',{},str(s.name)),s.note&&h('p',{},str(s.note)),h('div',{cls:'acts'},link(placeUrl(s),'Ver en Maps'),h('button',{id:'e-'+s.id,on:{click:()=>edit('opts',s)}},'Editar'))))):null,
@@ -309,7 +312,7 @@ const askText=(s,l)=>{const ab=l.filter(abierta),q=l.filter(x=>!abierta(x)).map(
  return `Hola${s.contacto?` ${s.contacto}, ¿cómo estás`:', ¿cómo están'}? Tenemos la reserva del ${range(s.from,s.to)}${s.guest?` a nombre de ${s.guest}`:''}. ${str(m.who)}${q.length?` ¿Tienen ${j} que podamos usar? Así sabemos si los llevamos.`:''}${ab.length?` ${q.length?'También queríamos':'Queríamos'} saber: ${ab.map(x=>str(x.q)).join(' ')}`:''} ¡Gracias!`.replace(/ {2,}/g,' ')};
 const fullText=()=>{const o=[],m=find('meta','trip')||{},p=(...a)=>o.push(...a);
  p(str(m.title).toUpperCase(),range(m.start,m.end),'','RUTAS');
- for(const l of sorted('legs')){p('',`${long(l.date)}: ${str(l.title)}${l.km?` (${num(l.km)} km)`:''}`);if(l.via)p(str(l.via));for(const s of stopsOf(l.id))p(`- ${s.on?'[en la ruta] ':''}${str(s.name)}${s.last?` (${str(s.last).toLowerCase()})`:''}${s.note?': '+str(s.note):''}`)}
+ for(const l of sorted('legs')){p('',`${long(l.date)}: ${str(l.title)}${l.km?` (${num(l.km)} km)`:''}`);if(l.via)p(str(l.via));for(const s of stopsOf(l.id))p(`- ${s.on?'[en la ruta] ':''}${str(s.name)}${s.last||s.time?` (${str(s.last||s.time).toLowerCase()})`:''}${s.note?': '+str(s.note):''}`)}
  p('','ALOJAMIENTOS');for(const s of sorted('stays')){p('',`${str(s.town)}, ${range(s.from,s.to)}: ${str(s.name)}`);for(const[k,v]of[['Entrada',s.inT],['Salida',s.outT],['Dirección',s.dir],['Contacto',s.contacto],['Llaves',s.llave],['Pago',s.pago],['Teléfono',s.tel],['WhatsApp',s.wa]])if(v)p(`${k}: ${v}`);if(s.info)p(str(s.info));for(const x of stopsOf(s.id))p(`- ${str(x.name)}: ${str(x.note)}`);for(const x of S.asks.filter(x=>x.at===s.id))p(`- ${cap(x.q)}: ${(abierta(x)?ABI:STATES).find(z=>z[0]===str(x.st))?.[1]||''}${x.ans?', '+str(x.ans):''}`)}
  for(const x of sorted('car')){p('','AUTO Y EMERGENCIAS',str(x.sub));for(const b of x.blocks||[]){p('',str(b.t));if(b.p)p(str(b.p));for(const a of b.acts||[])p(`- ${str(a.t)}${a.s?` (${str(a.s)})`:''}`);for(const t of b.list||[])p('- '+str(t))}for(const[k,v]of x.facts||[])p(`${k}: ${v}`)}
  for(const s of real()){const c=Object.values(KINDS).flat().flatMap(k=>cerca(s.id,k));if(c.length)p('','CERCA DE '+str(s.town).toUpperCase());for(const x of c)p(`- ${str(x.k)}: ${[x.name,x.dist,x.hs,x.ok,x.chk,x.note,x.tel,x.wa&&'WhatsApp '+x.wa].filter(Boolean).map(t=>cap(t).replace(/\.$/,'')).join('. ')}`)}

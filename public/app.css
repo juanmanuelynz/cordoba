@@ -81,7 +81,7 @@ section{padding-bottom:40px}
 .leg .stops summary{list-style:none}
 .leg .stops summary::-webkit-details-marker{display:none}
 .leg .stops summary small{display:flex;align-items:center;gap:3px;line-height:1.35}
-.leg .stops summary svg{width:17px;height:17px;transition:transform .2s}
+.leg .stops summary svg{flex:none;width:17px;height:17px;transition:transform .2s}
 .leg .stops details[open] summary svg{transform:rotate(180deg)}
 .leg .stops li.on summary small{color:var(--ink);font-weight:600}
 .map{align-self:start;margin-top:5px;min-height:44px;display:inline-flex;align-items:center;color:var(--acc);font-weight:650;font-size:15px;text-decoration:none;padding-left:8px}
